@@ -124,6 +124,7 @@ namespace YontalaneEditor
 
         /// <summary>
         /// Prepends <paramref name="prefix"/> to the property paths of every curve in the given clips.
+        /// A curve on the root object (empty path) gets the prefix without any trailing slash.
         /// </summary>
         /// <param name="clips">The clips to modify.</param>
         /// <param name="prefix">The text to insert at the start of each path.</param>
@@ -135,13 +136,14 @@ namespace YontalaneEditor
                 return 0;
             }
 
-            return RewritePaths(clips, path => prefix + path, "Animation Fixer: Prepend");
+            return RewritePaths(clips, path => path.Length == 0 ? prefix.TrimEnd('/') : prefix + path, "Animation Fixer: Prepend");
         }
 
         /// <summary>
         /// Attempts to automatically resolve broken property paths in the clip by matching their leaf object
         /// names against the actual hierarchy under <paramref name="referenceRoot"/>. Only unambiguous matches
-        /// are rewritten; anything else is left untouched and reported as unresolved.
+        /// are rewritten, and only when no other curve path in the clip is at, or resolves to, the same path;
+        /// anything else is left untouched and reported as unresolved.
         /// </summary>
         /// <param name="clip">The clip to fix.</param>
         /// <param name="referenceRoot">The GameObject whose hierarchy represents the correct paths.</param>
@@ -160,11 +162,12 @@ namespace YontalaneEditor
             }
 
             Dictionary<string, string> resolution = new();
-            int unresolvedCount = 0;
+            HashSet<string> clipPaths = new();
+            HashSet<string> unresolvedPaths = new();
 
             void Consider(string path)
             {
-                if (validPaths.ContainsKey(path) || resolution.ContainsKey(path))
+                if (!clipPaths.Add(path) || validPaths.ContainsKey(path))
                 {
                     return;
                 }
@@ -174,7 +177,7 @@ namespace YontalaneEditor
                 if (!TryGetSingleCandidate(pathsByLeaf, leaf, out string resolvedPath)
                     && !TryGetSingleCandidate(pathsByLeafIgnoreCase, leaf.ToLowerInvariant(), out resolvedPath))
                 {
-                    unresolvedCount++;
+                    unresolvedPaths.Add(path);
                     return;
                 }
 
@@ -190,6 +193,26 @@ namespace YontalaneEditor
             {
                 Consider(binding.path);
             }
+
+            // A rewrite must not land on a path the clip already animates, or on a path another broken path
+            // also resolves to: the moved curve could overwrite a curve there. Leave those paths unresolved.
+            Dictionary<string, int> resolutionsPerTarget = new();
+
+            foreach (string target in resolution.Values)
+            {
+                resolutionsPerTarget[target] = resolutionsPerTarget.GetValueOrDefault(target) + 1;
+            }
+
+            foreach (KeyValuePair<string, string> pair in new List<KeyValuePair<string, string>>(resolution))
+            {
+                if (clipPaths.Contains(pair.Value) || resolutionsPerTarget[pair.Value] > 1)
+                {
+                    resolution.Remove(pair.Key);
+                    unresolvedPaths.Add(pair.Key);
+                }
+            }
+
+            int unresolvedCount = unresolvedPaths.Count;
 
             int fixedCount = RewritePaths(
                 new[] { clip },

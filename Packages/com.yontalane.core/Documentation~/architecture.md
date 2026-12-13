@@ -287,9 +287,13 @@ property paths of curves in animation clips.
   valid, takes its last segment (the object name) and rewrites it to the
   one valid path with that name, case-sensitive first, then
   case-insensitive. Ambiguous or unmatched paths are left alone and counted
-  as unresolved.
+  as unresolved, once per path. So is a path whose match is already a path
+  in the clip, or is also the match of another broken path: moving its
+  curves there could overwrite a curve on the same property.
 - **Replace** and **Prepend** are plain string operations on every path in
-  every targeted clip.
+  every targeted clip, except that Prepend gives the root object's empty
+  path the prefix minus any trailing `/` (`Body/` makes it `Body`). Neither
+  checks for collisions.
 - **Every rewrite goes through `RewritePaths`**: it removes each changed
   curve and re-adds it under the new binding (float and object-reference
   curves both), registers undo per clip, batches with
@@ -311,11 +315,6 @@ release that fixes it.
   even one that supplies its own `AudioSource`, and `Stop` never destroys
   those; it treats only connection errors as failures, so after an HTTP
   error it still tries to read the response as a clip.
-- **Animation Fixer's Prepend** turns the root object's empty path into the
-  prefix itself, so prepending `Body/` gives root curves the invalid path
-  `Body/`. **Automatic Fix** can map two broken paths to the same valid
-  path, and the second curve then overwrites the first if they animate the
-  same property.
 
 ## Verifying a change
 
