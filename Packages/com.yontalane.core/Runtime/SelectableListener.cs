@@ -10,7 +10,7 @@ namespace Yontalane
     /// </summary>
     [RequireComponent(typeof(Button))]
     [AddComponentMenu("Yontalane/Selectable Listener")]
-    public class SelectableListener : MonoBehaviour, ISelectHandler
+    public class SelectableListener : MonoBehaviour, ISelectHandler, IPointerEnterHandler
     {
         #region Delegates
         /// <summary>

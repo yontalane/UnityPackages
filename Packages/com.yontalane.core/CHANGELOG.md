@@ -9,6 +9,7 @@
 - CollisionListener: the OnCollision2D and OnTrigger2D events now appear in the Inspector
 - Utility.Highlight: passing null no longer throws when the scene has no EventSystem
 - ListExtensions.Shuffle, MusicManager.Play(AudioPack) and AudioPack.Play: random indexes can no longer land one past the end of the list
+- SelectableListener: hovering the button with the pointer now plays the clip and invokes the events, as documented
 - SerializableDictionary: every `foreach` now starts at the first pair, so you can loop over a dictionary more than once and nest loops over it; `Reset` now resets to before the first pair
 - Animation Fixer: Prepend no longer gives root-object curves a trailing `/` (prepending `Body/` now puts them on `Body`)
 - Animation Fixer: Automatic Fix leaves a path unresolved when its match is already animated in the clip or matched by another broken path, so it never overwrites a curve; unresolved paths are counted once each

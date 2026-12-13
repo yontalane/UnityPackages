@@ -233,8 +233,12 @@ it**, silently (Unity logs "has no receiver" at runtime).
 
 **`SelectableListener`** plays a sound and raises `OnChangeSelection` (a C#
 delegate, used by Query and Query UGUI) and a `UnityEvent` when its object
-is selected (`ISelectHandler`). It requires a `Button`, not any
-`Selectable`, because `OnChangeSelection` passes the `Button`.
+is selected (`ISelectHandler`) or the pointer enters it
+(`IPointerEnterHandler`). The two arrive the same way, so a listener that
+needs to tell them apart checks `EventSystem.current.alreadySelecting`,
+which is true only during a selection change (Query's `QueryUI`s do). Hover
+doesn't select the button. It requires a `Button`, not any `Selectable`,
+because `OnChangeSelection` passes the `Button`.
 
 ### Leash Transform
 
@@ -308,9 +312,6 @@ property paths of curves in animation clips.
 Found while writing this document and not yet fixed. Remove an entry in the
 release that fixes it.
 
-- **`SelectableListener.OnPointerEnter` is never called**: the class
-  doesn't implement `IPointerEnterHandler`, so hovering doesn't trigger it
-  (index.md says it does).
 - **`RemoteMusicPlayer`** creates a "Music Player" child for every track,
   even one that supplies its own `AudioSource`, and `Stop` never destroys
   those; it treats only connection errors as failures, so after an HTTP

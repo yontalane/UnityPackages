@@ -483,7 +483,7 @@ Per-property (position, rotation, or scale) settings used by Leash Transform, co
 
 ## Selectable Listener
 
-Plays an audio clip and invokes an event whenever the attached Selectable is selected—via UI navigation or pointer hover—letting you add UI feedback sounds without wiring up a dedicated script per button.
+Plays an audio clip and invokes an event whenever the attached Selectable is selected via UI navigation or hovered by the pointer (hovering doesn't select it), letting you add UI feedback sounds without wiring up a dedicated script per button.
 
 ### Properties
 
