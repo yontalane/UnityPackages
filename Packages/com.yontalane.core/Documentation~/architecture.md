@@ -109,6 +109,11 @@ Runtime: `SerializableDictionary.cs`, `Ranges.cs`, `LayerAttribute.cs`,
   every match. `Count` is the shorter list's length, and `FixSize` trims
   the longer list on most calls, so a hand-edited asset with mismatched
   lengths heals itself.
+- **Enumeration**: `GetEnumerator` is a `yield` loop over the pairs, so
+  every `foreach` gets its own iterator, starting at the first pair. The
+  class still implements `IEnumerator` (`Current`, `MoveNext`, `Reset`,
+  with one shared position, -1 after `Reset`) only so existing callers keep
+  compiling; `foreach` doesn't use it.
 - **`SerializableDictionaryBase_DoNotUse`** exists only so one
   `[CustomPropertyDrawer(..., true)]` can match every closed generic
   `SerializableDictionary<T, U>`; Unity can't target an open generic.
@@ -299,10 +304,6 @@ property paths of curves in animation clips.
 Found while writing this document and not yet fixed. Remove an entry in the
 release that fixes it.
 
-- **`SerializableDictionary` is its own enumerator.** `GetEnumerator`
-  returns `this`, the position isn't reset when a `foreach` ends, and
-  `Reset` sets it to 0 instead of -1. A second `foreach` over the same
-  dictionary yields nothing, and nested loops over one dictionary interfere.
 - **`SelectableListener.OnPointerEnter` is never called**: the class
   doesn't implement `IPointerEnterHandler`, so hovering doesn't trigger it
   (index.md says it does).

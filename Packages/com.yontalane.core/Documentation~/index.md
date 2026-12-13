@@ -98,6 +98,7 @@ public StringTextureDictionary dict = new StringTextureDictionary();
 | **Set At** | Set the key/value pair at the provided index. |
 | **Index Of** | If the dictionary contains the provided key, return its index; otherwise, return -1. |
 | **Contains** | Return true if the dictionary contains the provided key. Otherwise, return false. |
+| **Get Enumerator** | Return a new enumerator over the key/value pairs, each a `SerializableKeyValuePair<T, U>`, so you can loop over the dictionary with `foreach`, as often as you like and nested. |
 
 ## Serializable Key Value Pair
 

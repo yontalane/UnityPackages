@@ -251,17 +251,27 @@ namespace Yontalane
         #region Enumerator / Loop Iteration
 
         /// <summary>
-        /// Returns an enumerator that iterates through the dictionary.
+        /// Returns a new enumerator that iterates through the dictionary's key/value pairs, so consecutive and nested loops each start from the first pair.
         /// </summary>
-        public IEnumerator GetEnumerator() => this;
+        public IEnumerator GetEnumerator()
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                yield return new SerializableKeyValuePair<T, U>()
+                {
+                    key = m_keys[i],
+                    value = m_values[i]
+                };
+            }
+        }
 
         /// <summary>
-        /// The current position of the enumerator.
+        /// The position of the dictionary's own enumerator.
         /// </summary>
         private int m_position = -1;
 
         /// <summary>
-        /// Gets the current key/value pair.
+        /// Gets the key/value pair at the dictionary's own enumerator position. <c>foreach</c> doesn't use this; it uses <see cref="GetEnumerator"/>.
         /// </summary>
         public object Current => new SerializableKeyValuePair<T, U>()
         {
@@ -270,7 +280,7 @@ namespace Yontalane
         };
 
         /// <summary>
-        /// Moves to the next key/value pair.
+        /// Moves the dictionary's own enumerator to the next key/value pair. <c>foreach</c> doesn't use this; it uses <see cref="GetEnumerator"/>.
         /// </summary>
         public bool MoveNext()
         {
@@ -279,9 +289,9 @@ namespace Yontalane
         }
 
         /// <summary>
-        /// Resets the enumerator to the first key/value pair.
+        /// Resets the dictionary's own enumerator to before the first key/value pair.
         /// </summary>
-        public void Reset() => m_position = 0;
+        public void Reset() => m_position = -1;
 
         #endregion
     }

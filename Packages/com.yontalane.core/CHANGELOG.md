@@ -9,6 +9,7 @@
 - CollisionListener: the OnCollision2D and OnTrigger2D events now appear in the Inspector
 - Utility.Highlight: passing null no longer throws when the scene has no EventSystem
 - ListExtensions.Shuffle, MusicManager.Play(AudioPack) and AudioPack.Play: random indexes can no longer land one past the end of the list
+- SerializableDictionary: every `foreach` now starts at the first pair, so you can loop over a dictionary more than once and nest loops over it; `Reset` now resets to before the first pair
 
 ## [1.0.48] - 2026.07.12
 
