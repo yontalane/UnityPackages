@@ -5,6 +5,7 @@
 ### Fixed
 
 - LeashTransform: rotation in World or Parent space now reads the rotation config's space instead of the position config's
+- LeashTransform: with a Rigidbody and Local position space, the object now moves to the right place (the local position converts through the parent, not the object itself)
 
 ## [1.0.48] - 2026.07.12
 

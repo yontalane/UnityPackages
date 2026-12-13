@@ -265,7 +265,7 @@ namespace Yontalane
                             p = Target.localPosition;
                         }
                         Vector3 v = m_positionConfig.GetDestination(transform.localPosition, p);
-                        Rigidbody.MovePosition(transform.TransformPoint(v));
+                        Rigidbody.MovePosition(transform.parent != null ? transform.parent.TransformPoint(v) : v);
                     }
                     else if (m_positionConfig.space == Space.World)
                     {

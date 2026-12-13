@@ -299,9 +299,6 @@ property paths of curves in animation clips.
 Found while writing this document and not yet fixed. Remove an entry in the
 release that fixes it.
 
-- **`LeashTransform` with a `Rigidbody` in Local position space** passes the
-  computed local position through `transform.TransformPoint`, relative to
-  the object itself rather than its parent, so it moves to the wrong place.
 - **`SerializableDictionary` is its own enumerator.** `GetEnumerator`
   returns `this`, the position isn't reset when a `foreach` ends, and
   `Reset` sets it to 0 instead of -1. A second `foreach` over the same
