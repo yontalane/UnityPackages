@@ -306,9 +306,6 @@ release that fixes it.
 - **`SelectableListener.OnPointerEnter` is never called**: the class
   doesn't implement `IPointerEnterHandler`, so hovering doesn't trigger it
   (index.md says it does).
-- **`CollisionListener.OnCollision2D` and `OnTrigger2D` never appear in the
-  Inspector**: their event classes lack `[Serializable]`, so Unity doesn't
-  serialize them, and they stay null unless assigned in code.
 - **`Utility.Highlight(null)` throws when there's no `EventSystem`**: the
   null check falls through to `selectable.Select()`.
 - **`Random.value` can return exactly 1**, and three places index with

@@ -29,6 +29,7 @@ namespace Yontalane
         /// <summary>
         /// A UnityEvent that is invoked when a collision occurs.
         /// </summary>
+        [Serializable]
         public class Collision2DHandler : UnityEvent<Type, Collision2D> { }
 
         /// <summary>
@@ -40,6 +41,7 @@ namespace Yontalane
         /// <summary>
         /// A UnityEvent that is invoked when a trigger occurs.
         /// </summary>
+        [Serializable]
         public class Trigger2DHandler : UnityEvent<Type, Collider2D> { }
 
         /// <summary>
