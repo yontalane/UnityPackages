@@ -23,6 +23,8 @@ This package's `QueryUI` (`Yontalane.QueryUGUI.QueryUI`) is a singleton `MonoBeh
 * `void` **Close()**: Closes the query window.
 * `void` **Initialize(string text, string description, string[] responses, int initialSelection, Action&lt;QueryEventData&gt; callback, Action&lt;QueryEventData&gt; selectCallback)**: Builds and shows the query window. This is the `IQueryUI` method invoked by `QueryProcessor`; you generally won't call it directly — start a query via `QueryProcessor.Initiate(...)` instead.
 
+Hovering a response button with the pointer selects it, just as keyboard or controller navigation does, so the select callback and Submit always refer to the same response.
+
 ### Customizing response buttons
 
 Subscribe to the static delegate `QueryUI.OnOverrideChoiceInstantiation` to take full control over how each response `Button` is instantiated — for example, to use a custom prefab per response or a pooling scheme. It receives a `ChoiceInstantiationData` struct describing the response being created (`index`, `buttonText`, `queryText`, `queryDescription`, `buttonContainer`, `isPrimary`, `primaryButtonPrefab`, `buttonPrefab`) and should return the created `Button`. `QueryUI` still names the button, sets up its `Navigation`, and adds its own click listener afterward.

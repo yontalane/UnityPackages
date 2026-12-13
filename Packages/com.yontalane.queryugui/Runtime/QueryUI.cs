@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using Yontalane.Query;
@@ -333,6 +334,18 @@ namespace Yontalane.QueryUGUI
 
         private void OnSelectResponse(Button response)
         {
+            // A hover arrives outside a selection change. Focus the hovered response instead of reporting it,
+            // so hover and the selection Submit uses stay one button; selecting it reports it, through OnSelect.
+            EventSystem eventSystem = EventSystem.current;
+            if (eventSystem != null && !eventSystem.alreadySelecting)
+            {
+                if (eventSystem.currentSelectedGameObject != response.gameObject && response.IsInteractable())
+                {
+                    response.Select();
+                }
+                return;
+            }
+
             m_selectCallback?.Invoke(new QueryEventData()
             {
                 prompt = m_text.text,

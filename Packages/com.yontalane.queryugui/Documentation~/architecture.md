@@ -62,7 +62,8 @@ script by GUID) before changing a public member.
    layout, and sets `m_isOn`.
 3. When keyboard or controller navigation moves the selection, a
    `SelectableListener` (Core) on the button calls `OnSelectResponse`, which
-   calls the processor's select callback.
+   calls the processor's select callback. Hovering a button selects it,
+   which then takes the same path.
 4. A click calls `OnClickResponse(Button)`, then `OnClickResponse(string)`,
    which plays the click sound, calls `Close`, and only then calls the
    processor's callback. Closing first means a callback that opens another
@@ -108,10 +109,15 @@ script by GUID) before changing a public member.
   `SetActive`, the component must not sit on the `Root Object` it toggles:
   `Start` deactivates that object, and the next `Initialize` can't start the
   coroutine on an inactive object.
-- **Hovering a button doesn't fire the select callback**, because Core's
-  `SelectableListener` doesn't handle pointer enter
-  ([Core's known issues](../../com.yontalane.core/Documentation~/architecture.md#known-issues)).
-  Keyboard and controller navigation does.
+- **Hover and selection arrive through one event.** `SelectableListener`
+  raises `OnChangeSelection` for both, so `OnSelectResponse` checks
+  `EventSystem.current.alreadySelecting`, true only during a selection
+  change. A hover selects the button (if it's interactable and not already
+  selected) and returns; the selection that follows calls the select
+  callback. Hovering the selected button reports nothing, and hover and
+  the selection Submit uses stay one button. A pointer resting on one
+  button while the keyboard moves the selection doesn't pull it back until
+  the pointer enters a button again.
 
 **Showing and closing**
 
