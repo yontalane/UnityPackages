@@ -249,6 +249,10 @@ smoothing).
   set the `Transform` directly. Scale always sets the `Transform`. The
   leash runs in `Update` or `LateUpdate`, not `FixedUpdate`, even on the
   rigidbody path.
+- Each property reads its own `Config`'s space: rotation tests the rotation
+  config's, not the position config's. On the rigidbody path, Local position
+  converts through the parent (`transform.parent.TransformPoint`), or is used
+  as is when there's no parent.
 - Rotation is leashed in Euler angles, so smoothing across the 0°/360° wrap
   takes the long way round.
 - `Bounds` clamps the *target's* position into the bounds before leashing,
@@ -295,10 +299,6 @@ property paths of curves in animation clips.
 Found while writing this document and not yet fixed. Remove an entry in the
 release that fixes it.
 
-- **`LeashTransform` rotation reads the position config's space.** Both
-  rotation branches test `m_positionConfig.space` for World and Parent
-  where they mean `m_rotationConfig.space`, so rotation in World or Parent
-  space only works when position uses the same space.
 - **`LeashTransform` with a `Rigidbody` in Local position space** passes the
   computed local position through `transform.TransformPoint`, relative to
   the object itself rather than its parent, so it moves to the wrong place.

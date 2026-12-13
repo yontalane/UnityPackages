@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- LeashTransform: rotation in World or Parent space now reads the rotation config's space instead of the position config's
+
 ## [1.0.48] - 2026.07.12
 
 ### Added

@@ -299,11 +299,11 @@ namespace Yontalane
                         Vector3 v = m_rotationConfig.GetDestination(transform.eulerAngles, Target.eulerAngles);
                         Rigidbody.MoveRotation(Quaternion.Euler(transform.TransformDirection(v)));
                     }
-                    else if (m_positionConfig.space == Space.World)
+                    else if (m_rotationConfig.space == Space.World)
                     {
                         Rigidbody.MoveRotation(Quaternion.Euler(m_rotationConfig.GetDestination(transform.eulerAngles, Target.eulerAngles)));
                     }
-                    else if (m_positionConfig.space == Space.Parent)
+                    else if (m_rotationConfig.space == Space.Parent)
                     {
                         Rigidbody.MoveRotation(Quaternion.Euler(m_rotationConfig.GetDestination(transform.eulerAngles, Target.TransformDirection(m_rotationConfig.offset))));
                     }
@@ -357,11 +357,11 @@ namespace Yontalane
                     {
                         transform.localEulerAngles = m_rotationConfig.GetDestination(transform.localEulerAngles, Target.localEulerAngles);
                     }
-                    else if (m_positionConfig.space == Space.World)
+                    else if (m_rotationConfig.space == Space.World)
                     {
                         transform.eulerAngles = m_rotationConfig.GetDestination(transform.eulerAngles, Target.eulerAngles);
                     }
-                    else if (m_positionConfig.space == Space.Parent)
+                    else if (m_rotationConfig.space == Space.Parent)
                     {
                         transform.eulerAngles = m_rotationConfig.GetDestination(transform.eulerAngles, Target.TransformDirection(m_rotationConfig.offset));
                     }
