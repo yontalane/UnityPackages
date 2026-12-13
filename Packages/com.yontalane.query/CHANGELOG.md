@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- QueryUI (obsolete): hovering a response with the pointer selects it, so the highlighted response, the select callback and Submit always agree
+
 ## [1.0.22] - 2026.07.10
 
 ### Changed

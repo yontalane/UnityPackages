@@ -151,9 +151,13 @@ features only to Query UGUI.
   the index back out of the button's name with `int.Parse`, so don't rename
   them.
 - **Selection callbacks** come from a `SelectableListener` (Core) added to
-  each button at runtime, subscribed to `OnChangeSelection`. Hovering a
-  button doesn't fire it ([Core's known issues](../../com.yontalane.core/Documentation~/architecture.md#known-issues));
-  keyboard and controller navigation does.
+  each button at runtime, subscribed to `OnChangeSelection`, which fires on
+  both selection and hover. `OnSelectResponse` tells them apart by
+  `EventSystem.current.alreadySelecting` (true only during a selection
+  change): a hover selects the hovered button if it's interactable and not
+  already selected, and returns; the selection that follows reports it. So
+  hover and the selection Submit uses stay one button, and hovering the
+  selected button reports nothing.
 - **Highlighting** the initial selection runs twice: immediately, and again
   after `BUTTON_HIGHLIGHT_DELAY` (0.25 s), because an Animator that
   deactivates the buttons can clear the first one.

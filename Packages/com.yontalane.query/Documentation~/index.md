@@ -41,4 +41,4 @@ Used by `IQueryUI` implementations to decide how to show and hide the query wind
 
 ## Deprecated QueryUI
 
-This package also contains a legacy `QueryUI` MonoBehaviour (a UGUI implementation of `IQueryUI`). It is marked `Obsolete` and will be removed from this package in a future update. For a UGUI query UI, use the `com.yontalane.queryugui` package's `QueryUI` instead; for UI Toolkit, use `com.yontalane.dialoguielements`.
+This package also contains a legacy `QueryUI` MonoBehaviour (a UGUI implementation of `IQueryUI`). It is marked `Obsolete` and will be removed from this package in a future update. Hovering one of its responses with the pointer selects it. For a UGUI query UI, use the `com.yontalane.queryugui` package's `QueryUI` instead; for UI Toolkit, use `com.yontalane.dialoguielements`.
