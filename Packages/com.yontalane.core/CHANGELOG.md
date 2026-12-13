@@ -8,6 +8,7 @@
 - LeashTransform: with a Rigidbody and Local position space, the object now moves to the right place (the local position converts through the parent, not the object itself)
 - CollisionListener: the OnCollision2D and OnTrigger2D events now appear in the Inspector
 - Utility.Highlight: passing null no longer throws when the scene has no EventSystem
+- ListExtensions.Shuffle, MusicManager.Play(AudioPack) and AudioPack.Play: random indexes can no longer land one past the end of the list
 
 ## [1.0.48] - 2026.07.12
 

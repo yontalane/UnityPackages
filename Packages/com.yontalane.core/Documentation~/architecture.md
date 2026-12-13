@@ -306,10 +306,6 @@ release that fixes it.
 - **`SelectableListener.OnPointerEnter` is never called**: the class
   doesn't implement `IPointerEnterHandler`, so hovering doesn't trigger it
   (index.md says it does).
-- **`Random.value` can return exactly 1**, and three places index with
-  `Mathf.FloorToInt(count * Random.value)`: `ListExtensions.Shuffle` and
-  `MusicManager.Play(AudioPack)` then throw, and `AudioPack.Play()` plays
-  nothing. Rare, but real.
 - **`RemoteMusicPlayer`** creates a "Music Player" child for every track,
   even one that supplies its own `AudioSource`, and `Stop` never destroys
   those; it treats only connection errors as failures, so after an HTTP

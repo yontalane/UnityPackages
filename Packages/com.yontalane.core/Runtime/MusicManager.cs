@@ -317,7 +317,7 @@ namespace Yontalane
             }
             
             // Get a random clip from the audio pack.
-            AudioClip clip = audioPack.clips[Mathf.FloorToInt(audioPack.clips.Length * Random.value)];
+            AudioClip clip = audioPack.clips[Random.Range(0, audioPack.clips.Length)];
             
             // Delegate to internal Play with null MusicSource.
             Play(clip, null, audioPack.volume, fadeIn);

@@ -93,7 +93,7 @@ namespace Yontalane
         /// </summary>
         public void Play()
         {
-            Play(Mathf.FloorToInt(clips.Length * Random.value));
+            Play(Random.Range(0, clips.Length));
         }
 
         /// <summary>

@@ -18,7 +18,7 @@ namespace Yontalane
             int count = list.Count;
             while (count > 0)
             {
-                index = Mathf.FloorToInt(count * Random.value);
+                index = Random.Range(0, count);
                 item = list[index];
                 list.RemoveAt(index);
                 list.Add(item);
