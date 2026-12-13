@@ -86,7 +86,7 @@ Each area lists its files, then what isn't obvious from reading them.
   calls. The `EditorLog*` methods are `#if UNITY_EDITOR` instead.
 - **`Utility.Highlight`** calls `Selectable.Select()` and `OnSelect`, then
   sets the `EventSystem`'s selected object. With a null argument it clears
-  the selection (but see Known issues).
+  the selection, and does nothing when there's no `EventSystem`.
 - **`RefreshLayoutGroupsImmediateAndRecursive`** force-rebuilds every
   `LayoutGroup` under the root, including inactive ones, then the root
   again. It exists for layout groups that don't resize to new content on
@@ -306,8 +306,6 @@ release that fixes it.
 - **`SelectableListener.OnPointerEnter` is never called**: the class
   doesn't implement `IPointerEnterHandler`, so hovering doesn't trigger it
   (index.md says it does).
-- **`Utility.Highlight(null)` throws when there's no `EventSystem`**: the
-  null check falls through to `selectable.Select()`.
 - **`Random.value` can return exactly 1**, and three places index with
   `Mathf.FloorToInt(count * Random.value)`: `ListExtensions.Shuffle` and
   `MusicManager.Play(AudioPack)` then throw, and `AudioPack.Play()` plays

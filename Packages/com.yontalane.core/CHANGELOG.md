@@ -7,6 +7,7 @@
 - LeashTransform: rotation in World or Parent space now reads the rotation config's space instead of the position config's
 - LeashTransform: with a Rigidbody and Local position space, the object now moves to the right place (the local position converts through the parent, not the object itself)
 - CollisionListener: the OnCollision2D and OnTrigger2D events now appear in the Inspector
+- Utility.Highlight: passing null no longer throws when the scene has no EventSystem
 
 ## [1.0.48] - 2026.07.12
 

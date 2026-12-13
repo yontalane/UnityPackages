@@ -16,9 +16,12 @@ namespace Yontalane
         /// </summary>
         public static void Highlight(this Selectable selectable)
         {
-            if (selectable == null && EventSystem.current != null)
+            if (selectable == null)
             {
-                EventSystem.current.SetSelectedGameObject(null, new BaseEventData(EventSystem.current));
+                if (EventSystem.current != null)
+                {
+                    EventSystem.current.SetSelectedGameObject(null, new BaseEventData(EventSystem.current));
+                }
                 return;
             }
             
