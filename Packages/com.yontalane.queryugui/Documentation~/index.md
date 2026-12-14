@@ -20,7 +20,7 @@ This package's `QueryUI` (`Yontalane.QueryUGUI.QueryUI`) is a singleton `MonoBeh
 
 ### Functions
 
-* `void` **Close()**: Closes the query window.
+* `void` **Close()**: Closes the query window. It doesn't end the query: if you close it before the player answers, also call `QueryProcessor.Cancel()`, or Query will refuse every later query.
 * `void` **Initialize(string text, string description, string[] responses, int initialSelection, Action&lt;QueryEventData&gt; callback, Action&lt;QueryEventData&gt; selectCallback)**: Builds and shows the query window. This is the `IQueryUI` method invoked by `QueryProcessor`; you generally won't call it directly — start a query via `QueryProcessor.Initiate(...)` instead.
 
 Hovering a response button with the pointer selects it, just as keyboard or controller navigation does, so the select callback and Submit always refer to the same response.

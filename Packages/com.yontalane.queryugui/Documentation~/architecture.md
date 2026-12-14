@@ -93,7 +93,11 @@ script by GUID) before changing a public member.
   to the next; no wraparound). `OnSelectResponse` reads the index back out of
   the name with `int.Parse`, so don't rename the buttons.
 - **A query with no responses** builds no buttons and highlights nothing, so
-  the player can't answer it; only `Close` (or another query) ends it.
+  the player can't answer it. Only `Close` hides it, and the processor
+  still counts it open (refusing every other query) until someone calls
+  `QueryProcessor.Cancel()`. `Close` can't call `Cancel` itself: the click
+  path closes the window before the callback, and a cancel there would
+  drop the answer.
 
 **Highlighting**
 

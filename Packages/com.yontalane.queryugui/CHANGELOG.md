@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+* Documented that closing an unanswered query with `Close()` needs `QueryProcessor.Cancel()` too, now that Query refuses a query while another is open
+
 ### Fixed
 
 * Hovering a response with the pointer selects it, so the highlighted response, the select callback and Submit always agree
