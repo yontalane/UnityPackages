@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.49] - 2026.12.13
+
+### Changed
+
+- `package.json` now declares the packages Core already needed: uGUI and the Audio, Physics, Physics 2D and UnityWebRequestAudio modules, so the Package Manager won't let a project remove them out from under Core
 
 ### Fixed
 

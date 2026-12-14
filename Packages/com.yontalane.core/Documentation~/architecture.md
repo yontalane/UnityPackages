@@ -15,17 +15,10 @@ known issues listed at the end.
 
 | | |
 |---|---|
-| Package | `com.yontalane.core` (`package.json` declares no dependencies) |
+| Package | `com.yontalane.core`; depends on `com.unity.ugui` and the `audio`, `physics`, `physics2d` and `unitywebrequestaudio` built-in modules |
 | Runtime assembly | `Yontalane.Core.Runtime` (`Runtime/`), namespace `Yontalane`, no asmdef references, all platforms |
 | Editor assembly | `Yontalane.Core.Editor` (`Editor/`), namespace `YontalaneEditor`, references the runtime assembly, Editor only |
 | Unity | 6000.0 or later |
-
-**Implicit dependencies.** The runtime code uses uGUI (`UnityEngine.UI`,
-`UnityEngine.EventSystems`), 3D and 2D physics, audio and
-`UnityWebRequest` audio downloads. None of these is declared: the asmdef
-lists no references and `package.json` no dependencies, yet Unity compiles
-the runtime assembly against uGUI anyway. A project that removes
-`com.unity.ugui` or one of those built-in modules will fail to compile Core.
 
 **Conventions** shared by every file:
 

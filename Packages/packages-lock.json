@@ -185,7 +185,13 @@
       "version": "file:com.yontalane.core",
       "depth": 0,
       "source": "embedded",
-      "dependencies": {}
+      "dependencies": {
+        "com.unity.ugui": "2.0.0",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.unitywebrequestaudio": "1.0.0"
+      }
     },
     "com.yontalane.dialog": {
       "version": "file:com.yontalane.dialog",
