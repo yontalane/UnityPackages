@@ -37,7 +37,7 @@ IF YOU DON'T HAVE A FISH:
   "You don't have a fish!? What a cruel world!"
 ```
 
-DialogData contains an array of NodeData. NodeData contains an array of LineData, and LineData is where most of the dialog information is stored. (Because games often display dialog one line at a time, dialog is divided into discrete, line-by-line items rather than being a single, giant wall of text.)
+DialogData contains an array of NodeData. NodeData has a **name**, a **level** (1 unless set; see [Node levels](#node-levels)) and an array of LineData, and LineData is where most of the dialog information is stored. (Because games often display dialog one line at a time, dialog is divided into discrete, line-by-line items rather than being a single, giant wall of text.)
 
 LineData contains the following data for displaying dialog:
 
@@ -204,11 +204,33 @@ A few additional pieces of Simple Text Format syntax aren't shown in the example
 * Keywords are recognized by their full form, so most speaker names that begin like a keyword are read as speakers: `COUNT` needs a comparison operator after it (`Countess: Hi` is a spoken line), a `?` query needs `&&` (`???: Who's there?` is a spoken line), and a response may contain a colon (`- Note: yes => Next`). Keywords that are a word and a colon (`DO:`, `LINE:`, `SET:`, `IF:`, `IFF:`, `?:`, and so on) are always keywords; to use one as a speaker name, start the line with a backslash: `\Do [Portrait = Do]: Re mi fa.`
 * A line that can't be read (a keyword line that isn't in its form, a response with no line before it, a line before the first node, or a line with no colon) is skipped with a warning in the Console naming the script and line number.
 
+### Node levels
+
+A node's level is the number of `#` before its name: `# Intro` is level 1, `## Leave` is level 2, and so on. Spaces after the `#` don't matter, so `##Leave` and `## Leave` are the same node. Levels let you mark out sections of a script, such as volumes, chapters and scenes, which game code can jump to and ask about.
+
+```
+### Volume 1
+## Chapter 1
+# Intro
+Guide: Welcome.
+- Leave => Leave
+- Start over => ### Volume 1
+```
+
+* **Every heading starts a new node.** When a node's lines run out the dialog ends, as before; it doesn't run on into the next heading.
+* **An empty node passes through.** A node with no lines (blank lines and comments don't count) moves straight on to the next node in the script, and the one after that if it's empty too. Above, starting at `### Volume 1` runs `Intro`. An empty node at the end of the script ends the dialog.
+* **Naming a node.** Wherever you name a node (`=>`, responses, `IF`-style lines, queries, `==>`, a DialogAgent's start node, the API), a name with no `#` means a level-1 node, and if there isn't one by that name, a node of any level by that name, fewest `#` first. A name with `#` means exactly that level: `=> ##Leave` finds only `## Leave`. So `# Leave` and `## Leave` are two different nodes.
+* In JSON, a node's level is its `level` field; a node without one is level 1.
+
 ## Starting and Reading Dialog State
 
-Call `InitiateDialog` on a DialogAgent to start at its starting node. To start somewhere else, call `InitiateDialogAt(nodeName, lineIndex)` (or `InitiateDialogAt(speaker, nodeName, lineIndex)`), optionally with an exit callback. If the node isn't found, it starts at the starting node instead, and a line index past the node's last line starts at the last line.
+Call `InitiateDialog` on a DialogAgent to start at its starting node. To start somewhere else, call `InitiateDialogAt(nodeName, lineIndex)` (or `InitiateDialogAt(speaker, nodeName, lineIndex)`), optionally with an exit callback, or `InitiateDialogAt(nodeName, level, lineIndex)` (or `InitiateDialogAt(speaker, nodeName, level, lineIndex, onExitDialog)`) to name a node's level separately. A node name finds its node as in a script ([Node levels](#node-levels)): `"Leave"`, `"##Leave"` and `"## Leave"` all work. If the node isn't found, it starts at the starting node instead, and a line index past the node's last line starts at the last line.
 
-While dialog is running, `DialogProcessor.TryGetDialogState(out state)` reports the current node name, its `NodeData` and the line index, which you can store for a save game. By default it reports the most recent line that has text; pass `false` to get the current line even if it's purely functional. `DialogProcessor.TrySetDialogState(nodeName, lineIndex)` (also `SetDialogState`, and overloads taking a line index alone, a `NodeData` or a state) jumps the running dialog there and runs that line. They do nothing when no dialog is active. They don't close a line or query the UI is showing, so call them between lines.
+To jump a running dialog to the start of a node, call `DialogProcessor.TryJumpToNode(nodeName)`, or `TryJumpToNode(nodeName, level)` to look only at that level.
+
+`DialogProcessor.TryGetCurrentNode(out nodeName)` gives the node the dialog most recently entered, at any level (`TryGetCurrentNode(out nodeName, out level)` gives its level too), and `TryGetCurrentNode(level, out nodeName)` gives the most recent node at that level: in the example above, after the dialog passes from `### Volume 1` into `Intro`, level 3 gives `Volume 1` and level 2 gives `Chapter 1`. Every node passed through counts. The answer stays readable after the dialog ends, until the next dialog starts, so it can go into a save game; resuming with `InitiateDialogAt(nodeName, level, 0)` re-runs the node's opening lines, such as the ones that set a scene or music.
+
+While dialog is running, `DialogProcessor.TryGetDialogState(out state)` reports the current node name and level, its `NodeData` and the line index, which you can store for a save game. By default it reports the most recent line that has text; pass `false` to get the current line even if it's purely functional. `DialogProcessor.TrySetDialogState(nodeName, lineIndex)` (also `SetDialogState`, and overloads taking a line index alone, a `NodeData` or a state) jumps the running dialog there and runs that line. They do nothing when no dialog is active. They don't close a line or query the UI is showing, so call them between lines.
 
 ## Data Storage
 

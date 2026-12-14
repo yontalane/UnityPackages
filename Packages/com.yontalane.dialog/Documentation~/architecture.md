@@ -131,7 +131,7 @@ query is one synchronous call chain.
 
 `DialogData.cs`
 
-`DialogData` holds `start` and `nodes`; `NodeData` holds `name` and `lines`;
+`DialogData` holds `start` and `nodes`; `NodeData` holds `name`, `level` and `lines`;
 `LineData` holds everything else. The field names are the JSON format and the
 serialized form of `DialogDataContainer` assets, so renaming one breaks every
 script and asset.
@@ -149,8 +149,17 @@ script and asset.
   three UI implementations write `line.portrait` back after keyword
   replacement. A `<<keyword>>` in a portrait is replaced in the data the
   first time the line is shown.
-- **Node names are matched exactly** (case-sensitive), first match wins.
-  Duplicate names are not detected.
+- **`NodeData.level`** is the number of `#` before the name in the text
+  format. A JSON node or an older serialized asset without it reads as 0,
+  so code reads the `Level` property, which treats anything below 1 as 1.
+- **Nodes are found by address** (`DialogProcessor.TryGetNode`): a name,
+  case-sensitive, with optional leading `#` that give the level. With
+  `#`s, only a node at that level matches. Without, a level-1 node wins,
+  else the lowest-level node by that name; within a level the first in the
+  file wins. Duplicates are not detected. `GetNodeAddress(name, level)`
+  builds an address, which is how the level overloads reach the string
+  ones. A node whose own name starts with `#` (possible only in JSON) can't
+  be addressed.
 
 ## The text format
 
@@ -171,7 +180,8 @@ parser reads it.
 4. Reads each trimmed, non-blank line and appends `LineData` to the current
    node. In order: a `/` comment is skipped; `==>` sets the script's start
    (only before the first node; after it, the line warns); a leading `\`
-   is removed and marks the line **escaped**; an unescaped `#` opens a node;
+   is removed and marks the line **escaped**; an unescaped `#` opens a node
+   whose level is the count of leading `#`s;
    any other line before the first node warns. Then an unescaped line is
    tested against the keywords in the table below, **first match wins**;
    failing those, it's a response if it starts with `-` and contains `=>`,
@@ -203,9 +213,13 @@ parser reads it.
   anchors design must not give a leading `\` another meaning.
 - **A response may contain a colon** (`- Note: yes => X`): the response
   test comes before the spoken-line test.
-- **`#` opens a node only at the start of a line, and everything after it is
-  the name**, so `##Foo` opens a node named `#Foo`. Links strip one leading
-  `#` (`FormatLink`), so `=> #Foo` and `=> Foo` both target `Foo`.
+- **`#` opens a node only at the start of a line.** The leading `#`s are
+  the level and the trimmed rest is the name, so `##Foo` and `## Foo` are
+  `Foo` at level 2. A heading with no name still makes a node named `""`.
+- **Links keep their `#`s** (`FormatLink` only trims), and the processor
+  resolves them when it follows one, so text and JSON links obey the same
+  rules. This covers `=>`, responses, `IF`-style lines, query responses and
+  `==>`.
 - **Every `IF`-style line is a jump**, expanded to if/link/endIf, so the
   text format can't express a block of lines under a condition, `elseIf`, or
   a condition and text on the same line. JSON can.
@@ -244,7 +258,7 @@ the last `[...]` out of the prompt as settings: comma-separated
 `key = value`, where any key containing `select` sets `initialSelection` to an
 integer, or to a random index for `?`. The prompt isn't re-trimmed after the
 settings are removed, so it keeps the space that followed them. Response
-links strip one leading `#`.
+links keep their `#`s, as other links do.
 
 ### The cache
 
@@ -268,8 +282,19 @@ elsewhere in the scene.
 
 **State** is one slot of everything: the current agent, node, line index,
 exit callback, pending built line (`m_tempLineData`) and pending resume
-action. `m_nodeHistory` is appended to on every displayed line and cleared
-on start, but nothing reads it.
+action. `m_nodeHistory` lists every node entered (below), is cleared when
+a conversation starts, and outlives its exit: `TryGetCurrentNode` reads it
+from the end.
+
+**Entering a node.** Every way into a node (both starts, both
+`TrySetDialogState` paths, both links in `AdvanceLine`) goes through
+`EnterNode`, which appends the node to the history and, while the node has
+no lines, moves to the next node in `nodes` and appends that too, starting
+at line 0. The line index is clamped to the node it lands on. An empty
+node at the end of `nodes` stays current, and `RunLine` exits.
+`SkipEmptyNodes` makes the same walk without side effects, so
+`InitiateDialogAt` and `TrySetDialogState` can refuse a node that only
+leads to empty ones before anything changes.
 
 ### Starting
 
@@ -286,15 +311,25 @@ on start, but nothing reads it.
   The count is incremented before the first line runs, so a script's
   `COUNT` test sees 1 during the first conversation.
 - **`InitiateDialogAt(agent, node, line)`** falls back to the start node, or
-  the first node, when the named node is missing or has no lines (with a
-  warning). The line index is clamped to the node's lines, and an agent
+  the first node, when the named node is missing or neither it nor a node
+  after it has lines (with a warning). The agents' level overloads build
+  the address and call the string ones. The line index is clamped to the node's lines, and an agent
   with no nodes does nothing.
 - **`TrySetDialogState` / `SetDialogState`** jump an *active* conversation to
-  a node and line: they clamp the index and call `RunLine` immediately. They
+  a node and line: they clamp the index and call `RunLine` immediately.
+  `TryJumpToNode` is the same at line 0. The `NodeData` and `DialogState`
+  overloads address the node by name and level; the line-only overload
+  stays in the current node object, so a same-named node at another level
+  can't capture it. They
   don't tell the UI to stop the current line or close an open query; a
   query answered afterward advances from whatever line is then current.
 - **`TryGetDialogState`** with `textLineOnly` (the default) reports the most
-  recent line at or before the current one that has text.
+  recent line at or before the current one that has text. Its `level` is
+  the current node's; a `DialogState` built before the field existed has
+  level 0, which `TrySetDialogState(state)` treats as a bare name.
+- **`TryGetCurrentNode`** reads `m_nodeHistory`, active or not: the last
+  entry, or the last entry at the given level. It needs only the
+  processor, so it answers after the conversation exits.
 
 ### Running a line
 
@@ -331,8 +366,8 @@ decides the line's kind; later fields on that line are ignored.
 
 ### Advancing and links
 
-`AdvanceLine(link)`: if `link` names a node, go to its line 0; else if the
-current line's own `link` names a node, go there; else go to the next line.
+`AdvanceLine(link)`: if `link` names a node, enter it at line 0; else if the
+current line's own `link` names a node, enter that; else go to the next line.
 Then `RunLine`.
 
 - **Unknown link names fall through silently** to the next line, so a typo

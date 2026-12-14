@@ -34,6 +34,11 @@ namespace Yontalane.Dialog
             /// The name of the current node.
             /// </summary>
             public string nodeName;
+
+            /// <summary>
+            /// The level of the current node: the number of <c>#</c> before its name in the text format.
+            /// </summary>
+            public int level;
             
             /// <summary>
             /// The current NodeData.
@@ -84,7 +89,7 @@ namespace Yontalane.Dialog
         private NodeData m_nodeData = null;
         private int m_lineIndex = 0;
         private bool m_isQueryOpen = false;
-        private readonly List<string> m_nodeHistory = new();
+        private readonly List<NodeData> m_nodeHistory = new();
         private UnityAction m_exitDialogCode = null;
         private Coroutine m_delayedExit = null;
         private readonly List<IDialogResponder> m_responders = new();
@@ -365,6 +370,7 @@ namespace Yontalane.Dialog
             state = new()
             {
                 nodeName = Instance.m_nodeData.name,
+                level = Instance.m_nodeData.Level,
                 nodeData = Instance.m_nodeData,
                 lineIndex = lineIndex,
                 nodeCount = Instance.DialogAgent.Data.nodes.Length,
@@ -425,19 +431,30 @@ namespace Yontalane.Dialog
                 return false;
             }
 
-            if (!TryGetNode(Instance.DialogAgent.Data,
-                    nodeName,
-                    out NodeData nodeData) ||
-                nodeData.lines == null ||
-                nodeData.lines.Length == 0)
+            if (!TryGetNode(Instance.DialogAgent.Data, nodeName, out NodeData nodeData))
             {
                 Debug.LogWarning($"No NodeData with the name \"{nodeName}\" exists.");
                 return false;
             }
-            
-            Instance.m_nodeData = nodeData;
-            Instance.m_lineIndex = lineIndex < 0 ? 0 : lineIndex >= nodeData.lines.Length ? nodeData.lines.Length - 1 : lineIndex;
-            
+
+            return TrySetDialogStateToNode(nodeData, lineIndex);
+        }
+
+        /// <summary>
+        /// Jump the active dialog to a node that's already been found, passing through empty nodes.
+        /// </summary>
+        /// <param name="nodeData">The node, which must belong to the active agent's data.</param>
+        /// <param name="lineIndex">The new line number.</param>
+        /// <returns>Whether the node, or an empty node's next node with lines, has any lines.</returns>
+        private static bool TrySetDialogStateToNode(NodeData nodeData, int lineIndex)
+        {
+            if (!HasLines(SkipEmptyNodes(Instance.DialogAgent.Data, nodeData)))
+            {
+                Debug.LogWarning($"The NodeData \"{nodeData.name}\" has no lines, and no node after it does.");
+                return false;
+            }
+
+            Instance.EnterNode(nodeData, lineIndex);
             Instance.RunLine();
             return true;
         }
@@ -464,7 +481,7 @@ namespace Yontalane.Dialog
                 return false;
             }
             
-            return TrySetDialogState(Instance.m_nodeData.name, lineIndex);
+            return TrySetDialogStateToNode(Instance.m_nodeData, lineIndex);
         }
         
         /// <summary>
@@ -473,14 +490,14 @@ namespace Yontalane.Dialog
         /// <param name="nodeData">The new node.</param>
         /// <param name="lineIndex">The new line number.</param>
         /// <returns>Whether the current dialog state can be set.</returns>
-        public static bool TrySetDialogState(NodeData nodeData, int lineIndex) => TrySetDialogState(nodeData.name, lineIndex);
+        public static bool TrySetDialogState(NodeData nodeData, int lineIndex) => TrySetDialogState(GetNodeAddress(nodeData.name, nodeData.Level), lineIndex);
         
         /// <summary>
         /// Set the current state of the active dialog.
         /// </summary>
         /// <param name="state">The new DialogState.</param>
         /// <returns>Whether the current dialog state can be set.</returns>
-        public static bool TrySetDialogState(DialogState state) => TrySetDialogState(state.nodeName, state.lineIndex);
+        public static bool TrySetDialogState(DialogState state) => TrySetDialogState(GetNodeAddress(state.nodeName, state.level), state.lineIndex);
 
         /// <summary>
         /// Set the current state of the active dialog.
@@ -507,6 +524,78 @@ namespace Yontalane.Dialog
         /// </summary>
         /// <param name="state">The new DialogState.</param>
         public static void SetDialogState(DialogState state) => TrySetDialogState(state);
+
+        /// <summary>
+        /// Jump the active dialog to the start of a node. A name with no leading <c>#</c> looks for a level-1 node
+        /// (<c>#</c>) first, then a node of any level, fewest <c>#</c> first. A name with leading <c>#</c>
+        /// (<c>"##Leave"</c> or <c>"## Leave"</c>) looks only at that level.
+        /// </summary>
+        /// <param name="nodeName">The node's name.</param>
+        /// <returns>Whether the dialog jumped.</returns>
+        public static bool TryJumpToNode(string nodeName) => TrySetDialogState(nodeName, 0);
+
+        /// <summary>
+        /// Jump the active dialog to the start of the node with this name at this level.
+        /// </summary>
+        /// <param name="nodeName">The node's name, without <c>#</c>.</param>
+        /// <param name="level">The node's level: the number of <c>#</c> before its name. 0 or less behaves like <see cref="TryJumpToNode(string)"/>.</param>
+        /// <returns>Whether the dialog jumped.</returns>
+        public static bool TryJumpToNode(string nodeName, int level) => TrySetDialogState(GetNodeAddress(nodeName, level), 0);
+
+        /// <summary>
+        /// Get the node the dialog most recently entered, at any level. Still readable after the dialog exits,
+        /// until the next dialog starts.
+        /// </summary>
+        /// <param name="nodeName">The node's name, without <c>#</c>.</param>
+        /// <returns>Whether a dialog has entered a node.</returns>
+        public static bool TryGetCurrentNode(out string nodeName) => TryGetCurrentNode(out nodeName, out _);
+
+        /// <summary>
+        /// Get the node the dialog most recently entered, at any level, and its level. Still readable after the
+        /// dialog exits, until the next dialog starts.
+        /// </summary>
+        /// <param name="nodeName">The node's name, without <c>#</c>.</param>
+        /// <param name="level">The node's level: the number of <c>#</c> before its name.</param>
+        /// <returns>Whether a dialog has entered a node.</returns>
+        public static bool TryGetCurrentNode(out string nodeName, out int level)
+        {
+            if (Instance == null || Instance.m_nodeHistory.Count == 0)
+            {
+                nodeName = null;
+                level = 0;
+                return false;
+            }
+
+            NodeData nodeData = Instance.m_nodeHistory[^1];
+            nodeName = nodeData.name;
+            level = nodeData.Level;
+            return true;
+        }
+
+        /// <summary>
+        /// Get the node at this level that the dialog most recently entered. Still readable after the dialog exits,
+        /// until the next dialog starts.
+        /// </summary>
+        /// <param name="level">The level: the number of <c>#</c> before the node's name.</param>
+        /// <param name="nodeName">The node's name, without <c>#</c>.</param>
+        /// <returns>Whether the dialog has entered a node at this level.</returns>
+        public static bool TryGetCurrentNode(int level, out string nodeName)
+        {
+            if (Instance != null)
+            {
+                for (int i = Instance.m_nodeHistory.Count - 1; i >= 0; i--)
+                {
+                    if (Instance.m_nodeHistory[i].Level == level)
+                    {
+                        nodeName = Instance.m_nodeHistory[i].name;
+                        return true;
+                    }
+                }
+            }
+
+            nodeName = null;
+            return false;
+        }
         
         #endregion
 
@@ -553,8 +642,7 @@ namespace Yontalane.Dialog
             {
                 AddDialogCount(dialogAgent.ID);
                 Instance.DialogAgent = dialogAgent;
-                Instance.m_nodeData = nodeData;
-                Instance.m_lineIndex = 0;
+                Instance.EnterNode(nodeData, 0);
                 Instance.m_initiateDialog?.Invoke();
                 Instance.OnInitiateDialog?.Invoke();
                 Instance.m_isActive = true;
@@ -597,7 +685,7 @@ namespace Yontalane.Dialog
                 return;
             }
 
-            if (TryGetNode(dialogAgent.Data, nodeName, out NodeData nodeData) && nodeData.lines is { Length: > 0 })
+            if (TryGetNode(dialogAgent.Data, nodeName, out NodeData nodeData) && HasLines(SkipEmptyNodes(dialogAgent.Data, nodeData)))
             {
                 // Successfully loaded node and line.
             }
@@ -618,8 +706,7 @@ namespace Yontalane.Dialog
             {
                 AddDialogCount(dialogAgent.ID);
                 Instance.DialogAgent = dialogAgent;
-                Instance.m_nodeData = nodeData;
-                Instance.m_lineIndex = lineIndex < 0 ? 0 : lineIndex >= nodeData.lines.Length ? nodeData.lines.Length - 1 : lineIndex;
+                Instance.EnterNode(nodeData, lineIndex);
                 Instance.m_initiateDialog?.Invoke();
                 Instance.OnInitiateDialog?.Invoke();
                 Instance.m_isActive = true;
@@ -808,13 +895,11 @@ namespace Yontalane.Dialog
 
             if (!string.IsNullOrEmpty(link) && TryGetNode(DialogAgent.Data, link, out NodeData linkedNodeDataFromResponse))
             {
-                m_nodeData = linkedNodeDataFromResponse;
-                m_lineIndex = 0;
+                EnterNode(linkedNodeDataFromResponse, 0);
             }
             else if (m_lineIndex >= 0 && m_lineIndex < m_nodeData.lines.Length && !string.IsNullOrEmpty(m_nodeData.lines[m_lineIndex].link) && TryGetNode(DialogAgent.Data, m_nodeData.lines[m_lineIndex].link, out NodeData linkedNodeDataFromEmbed))
             {
-                m_nodeData = linkedNodeDataFromEmbed;
-                m_lineIndex = 0;
+                EnterNode(linkedNodeDataFromEmbed, 0);
             }
             else
             {
@@ -1314,11 +1399,9 @@ namespace Yontalane.Dialog
                 AdvanceLine(null);
                 return;
             }
-            // If the current line is not an if statement, query dialog, dialog count, else if, end if, empty, exit, or set var, add the node name to the node history and call the DialogUI.Instance.Initiate method to initiate the line.
+            // If the current line is not an if statement, query dialog, dialog count, else if, end if, empty, exit, or set var, call the DialogUI.Instance.Initiate method to initiate the line.
             else
             {
-                m_nodeHistory.Add(m_nodeData.name);
-
                 if (TryGetDialogUI(out IDialogUI ui))
                 {
                     ui.Initiate(m_nodeData.lines[m_lineIndex], AdvanceLine, ReplaceInlineText);
@@ -1378,22 +1461,97 @@ namespace Yontalane.Dialog
         }
 
         /// <summary>
-        /// Attempts to find a node with the specified name in the given DialogData.
+        /// Attempts to find a node by its address in the given DialogData. Leading <c>#</c> in the address give the
+        /// level, and only a node at that level matches. With none, a level-1 node matches first, then a node of
+        /// any level, fewest <c>#</c> first. Within a level, the first match in the file wins.
         /// </summary>
         /// <param name="dialogData">The dialog data containing nodes.</param>
-        /// <param name="name">The name of the node to find.</param>
+        /// <param name="address">The node's name, with any leading <c>#</c>.</param>
         /// <param name="nodeData">The found node, if any.</param>
-        /// <returns>True if a node with the specified name is found; otherwise, false.</returns>
-        private static bool TryGetNode(DialogData dialogData, string name, out NodeData nodeData)
+        /// <returns>True if a node is found; otherwise, false.</returns>
+        private static bool TryGetNode(DialogData dialogData, string address, out NodeData nodeData)
         {
             nodeData = null;
-            foreach (NodeData nd in dialogData.nodes.Where(nd => nd.name.Equals(name)))
+
+            if (dialogData?.nodes == null || address == null)
             {
-                nodeData = nd;
-                return true;
+                return false;
             }
 
-            return false;
+            address = address.Trim();
+            int level = 0;
+            while (level < address.Length && address[level] == '#')
+            {
+                level++;
+            }
+            string name = address[level..].TrimStart();
+
+            foreach (NodeData nd in dialogData.nodes)
+            {
+                if (!nd.name.Equals(name))
+                {
+                    continue;
+                }
+
+                if (nd.Level == (level > 0 ? level : 1))
+                {
+                    nodeData = nd;
+                    return true;
+                }
+
+                if (level == 0 && (nodeData == null || nd.Level < nodeData.Level))
+                {
+                    nodeData = nd;
+                }
+            }
+
+            return nodeData != null;
+        }
+
+        /// <summary>
+        /// The address of a node with this name at this level: the name with <paramref name="level"/> <c>#</c> before it,
+        /// or the bare name if the level is 0 or less.
+        /// </summary>
+        internal static string GetNodeAddress(string nodeName, int level) => level > 0 ? new string('#', level) + nodeName : nodeName;
+
+        private static bool HasLines(NodeData nodeData) => nodeData?.lines is { Length: > 0 };
+
+        /// <summary>
+        /// The node itself if it has lines; otherwise the first node after it in the file that does, or the last node.
+        /// </summary>
+        private static NodeData SkipEmptyNodes(DialogData dialogData, NodeData nodeData)
+        {
+            int index = Array.IndexOf(dialogData.nodes, nodeData);
+            while (!HasLines(nodeData) && index > -1 && index + 1 < dialogData.nodes.Length)
+            {
+                nodeData = dialogData.nodes[++index];
+            }
+            return nodeData;
+        }
+
+        /// <summary>
+        /// Make a node current and record it in the node history. An empty node passes through to the next node in
+        /// the file, as many times as needed, and every node passed is recorded. The line index is clamped to the
+        /// node's lines, and is 0 if the dialog passed through to another node.
+        /// </summary>
+        /// <param name="nodeData">The node, which should belong to the active agent's data.</param>
+        /// <param name="lineIndex">The line to start at.</param>
+        private void EnterNode(NodeData nodeData, int lineIndex)
+        {
+            NodeData[] nodes = DialogAgent.Data.nodes;
+            int index = Array.IndexOf(nodes, nodeData);
+            m_nodeHistory.Add(nodeData);
+
+            while (!HasLines(nodeData) && index > -1 && index + 1 < nodes.Length)
+            {
+                nodeData = nodes[++index];
+                m_nodeHistory.Add(nodeData);
+                lineIndex = 0;
+            }
+
+            m_nodeData = nodeData;
+            int lineCount = nodeData.lines?.Length ?? 0;
+            m_lineIndex = lineIndex <= 0 || lineCount == 0 ? 0 : lineIndex >= lineCount ? lineCount - 1 : lineIndex;
         }
 
         /// <summary>

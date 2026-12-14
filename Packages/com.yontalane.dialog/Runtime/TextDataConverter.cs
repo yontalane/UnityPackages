@@ -201,7 +201,12 @@ namespace Yontalane.Dialog
                     }
                     s_lineData.Clear();
                     s_responseData.Clear();
-                    s_nodeData.Add(new() { name = line[1..].Trim() });
+                    int level = 0;
+                    while (level < line.Length && line[level] == '#')
+                    {
+                        level++;
+                    }
+                    s_nodeData.Add(new() { name = line[level..].Trim(), level = level, });
                     continue;
                 }
 
@@ -670,13 +675,7 @@ namespace Yontalane.Dialog
                 }
 
                 queryResponseTexts[i] = pieces[0].Trim();
-                queryResponseLinks[i] = pieces[1].Trim();
-
-                // Remove the # from the link if it's there.
-                if (queryResponseLinks[i].StartsWith('#'))
-                {
-                    queryResponseLinks[i] = queryResponseLinks[i][1..].Trim();
-                }
+                queryResponseLinks[i] = FormatLink(pieces[1]);
             }
 
             // Create a new LineData object to hold the query and its responses.
@@ -855,20 +854,12 @@ namespace Yontalane.Dialog
         }
 
         /// <summary>
-        /// Formats a link string by trimming whitespace and removing a leading '#' character if present.
-        /// This is used to standardize node or link references within dialog scripts.
+        /// Formats a link string by trimming whitespace. Any leading '#' characters are kept: they give the target's level,
+        /// which the processor resolves when it follows the link.
         /// </summary>
         /// <param name="link">The link string to format.</param>
-        /// <returns>The formatted link string without leading '#' and trimmed of whitespace.</returns>
-        private static string FormatLink(string link)
-        {
-            link = link.Trim();
-            if (link.StartsWith('#'))
-            {
-                link = link[1..];
-            }
-            return link.TrimStart();
-        }
+        /// <returns>The trimmed link string.</returns>
+        private static string FormatLink(string link) => link.Trim();
 
         /// <summary>
         /// Replaces all occurrences of the line break marker ("|:") in the input text with actual newline characters.

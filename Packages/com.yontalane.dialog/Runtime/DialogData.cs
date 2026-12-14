@@ -60,6 +60,18 @@ namespace Yontalane.Dialog
         public string name = "";
 
         /// <summary>
+        /// The node's level: the number of <c>#</c> before its name in the text format. 1 or less means 1.
+        /// </summary>
+        [Tooltip("The node's level: the number of # before its name in the text format. 1 or less means 1.")]
+        [Min(1)]
+        public int level = 1;
+
+        /// <summary>
+        /// The node's level, treating a missing or invalid value (anything below 1) as 1.
+        /// </summary>
+        public int Level => level < 1 ? 1 : level;
+
+        /// <summary>
         /// The array of lines that make up the content of this node.
         /// </summary>
         [Tooltip("The array of lines that make up the content of this node.")]

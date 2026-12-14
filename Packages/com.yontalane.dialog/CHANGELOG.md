@@ -1,10 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.114] - 2026.12.14
+
+### Added
+
+- Node levels: the number of `#` before a node's name is its level (`## Leave` is `Leave` at level 2), stored in `NodeData.level`. Use levels to mark out sections of a script, such as volumes, chapters and scenes
+- A node with no lines passes straight on to the next node in the script, so headings can sit one above another (`### Volume 1`, `## Chapter 1`, `# Intro`)
+- `DialogProcessor.TryJumpToNode(nodeName)` and `TryJumpToNode(nodeName, level)` jump a running dialog to the start of a node
+- `DialogProcessor.TryGetCurrentNode` gives the node the dialog most recently entered, at any level or at a given level, and stays readable after the dialog ends until the next one starts
+- `InitiateDialogAt(nodeName, level, lineIndex)` and `InitiateDialogAt(speaker, nodeName, level, lineIndex, onExitDialog)` on both agents
+- `DialogProcessor.DialogState.level`
 
 ### Changed
 
 - Requires Core 1.0.49
+- A node name with no `#` (in a link, a response, a query, `==>`, an agent's start node or the API) finds a level-1 node first, then a node of any level by that name, fewest `#` first. A name with `#` finds only a node at exactly that level. Links in existing scripts keep reaching the same nodes
+- A line starting `##` now makes a node named without the `#`s, at level 2, where before it made a node whose name started with `#`. Code that reached such a node by passing `"#Leave"` to the API now passes `"##Leave"`, or `"Leave"` with level 2. Links and names in JSON now read leading `#` as a level too, so a JSON node whose name starts with `#` can't be reached
 
 ## [1.0.113] - 2026.12.14
 

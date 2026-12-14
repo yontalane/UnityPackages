@@ -356,6 +356,24 @@ namespace Yontalane.Dialog
         public void InitiateDialogAt(string nodeName, int lineIndex) => InitiateDialogAt(string.Empty, nodeName, lineIndex, null);
 
         /// <summary>
+        /// Initiates a dialog session at the node with this name at this level.
+        /// </summary>
+        /// <param name="speaker">The name of the speaker to use for the dialog.</param>
+        /// <param name="nodeName">The node to initiate the dialog at, without <c>#</c>.</param>
+        /// <param name="level">The node's level: the number of <c>#</c> before its name. 0 or less finds the node as a name with no <c>#</c> does.</param>
+        /// <param name="lineIndex">The line to initiate the dialog at.</param>
+        /// <param name="onExitDialog">Callback invoked when the dialog session ends.</param>
+        public void InitiateDialogAt(string speaker, string nodeName, int level, int lineIndex, UnityAction onExitDialog) => InitiateDialogAt(speaker, DialogProcessor.GetNodeAddress(nodeName, level), lineIndex, onExitDialog);
+
+        /// <summary>
+        /// Initiates a dialog session at the node with this name at this level.
+        /// </summary>
+        /// <param name="nodeName">The node to initiate the dialog at, without <c>#</c>.</param>
+        /// <param name="level">The node's level: the number of <c>#</c> before its name. 0 or less finds the node as a name with no <c>#</c> does.</param>
+        /// <param name="lineIndex">The line to initiate the dialog at.</param>
+        public void InitiateDialogAt(string nodeName, int level, int lineIndex) => InitiateDialogAt(string.Empty, DialogProcessor.GetNodeAddress(nodeName, level), lineIndex, null);
+
+        /// <summary>
         /// Invokes the callback action when the dialog session ends.
         /// </summary>
         private void OnExitDialog() => m_onExitDialog?.Invoke();
