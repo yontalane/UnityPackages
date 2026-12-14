@@ -14,6 +14,15 @@
 - DataStorage: `ExportToText` writes `delimiterA` between a key and its value, so it round-trips with `ImportFromText`
 - DialogUI (obsolete): the skip and continue tooltips say they must be different buttons, and `Start` warns if they're the same
 - DialogUI (obsolete): pausing twice no longer leaves the skip and continue buttons disabled
+- TextDataConverter: `==> NODE` sets the start node (it was read as `> NODE` and ignored), and a script converted again keeps its own start unless the agent names one
+- TextDataConverter: keywords are recognized only in their full form, so speaker names such as `Countess` and `???` are spoken lines, and a response may contain a colon. This changes how such lines parse: a line that used to be dropped or misread may now appear in the dialog
+- TextDataConverter: a line starting with `\` is always a spoken line, so a speaker can be named like a keyword (`\Do: Re`)
+- TextDataConverter: a line the parser skips logs a warning naming the script and line number
+- DialogProcessor: `KillDialog` with no conversation running does nothing, instead of repeating the last exit's events and callback
+- DialogProcessor: a conversation started within 0.15 s of another's exit, for example from its exit callback, stays active
+- DialogProcessor: `Math` and `Compare` read and write numbers with the invariant culture, so `1.5` means the same on every system. A value saved on a system that uses a decimal comma reads differently afterward
+- DialogUI (obsolete): Auto Continue continues once the text and the line's sound or voice clip have finished
+- DialogUI (obsolete): with typing off, a line ignores the previous line's response buttons, so a line with no responses shows the continue button, and the highlighted response is one of the line's own
 
 ## [1.0.112] - 2026.12.13
 

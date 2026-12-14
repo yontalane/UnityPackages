@@ -60,6 +60,7 @@ namespace Yontalane.Dialog
         private LineData m_line = null;
         private string m_text = null;
         private bool m_writingInProgress = false;
+        private Coroutine m_autoContinueRoutine = null;
         private Action<string> m_lineCompleteCallback = null;
         private bool m_canUseContinueHandler = true;
         private bool m_interactionDisabledByPause = false;
@@ -374,6 +375,12 @@ namespace Yontalane.Dialog
         {
             s_inlineImageReplacementPostProcessingInfo.Clear();
 
+            // Stop the previous line's auto continue, so it can't continue this line.
+            StopAutoContinue();
+
+            // Mark that the dialog is writing out text before anything (auto continue) checks it.
+            m_writingInProgress = true;
+
             m_continueButton.gameObject.SetActive(false);
 
             m_canUseContinueHandler = true;
@@ -492,7 +499,7 @@ namespace Yontalane.Dialog
                     BlastAudioSource.PlayOneShot(blast);
                     if (m_autoContinue)
                     {
-                        StartCoroutine(CheckForBlastComplete());
+                        StartAutoContinue();
                     }
                 }
             }
@@ -512,7 +519,7 @@ namespace Yontalane.Dialog
                     BlastAudioSource.PlayOneShot(blast);
                     if (m_autoContinue)
                     {
-                        StartCoroutine(CheckForBlastComplete());
+                        StartAutoContinue();
                     }
                 }
             }
@@ -520,10 +527,13 @@ namespace Yontalane.Dialog
             // If the response container exists, clear its children and set up new response buttons for each response in the line
             if (m_responseContainer != null)
             {
-                // Destroy all existing child GameObjects in the response container
+                // Destroy all existing child GameObjects in the response container. Detach them first:
+                // Destroy is deferred, and EndLine and the response indices must see only this line's buttons.
                 for (int i = m_responseContainer.childCount - 1; i >= 0; i--)
                 {
-                    Destroy(m_responseContainer.GetChild(i).gameObject);
+                    Transform child = m_responseContainer.GetChild(i);
+                    child.SetParent(null, false);
+                    Destroy(child.gameObject);
                 }
 
                 // Hide the response container and clear the temporary response buttons list
@@ -585,9 +595,6 @@ namespace Yontalane.Dialog
                 m_animator.SetBool(ANIMATION_PARAMETER, true);
             }
 
-            // Mark that the dialog is currently writing out text.
-            m_writingInProgress = true;
-
             // If typewriter effect is enabled, invoke the start typing event and begin the coroutine to write out text character by character.
             if (m_useTypeCharacterInterval)
             {
@@ -606,6 +613,8 @@ namespace Yontalane.Dialog
         /// </summary>
         public void Close()
         {
+            StopAutoContinue();
+
             if (m_animator != null)
             {
                 m_animator.SetBool(ANIMATION_PARAMETER, false);
@@ -1196,24 +1205,41 @@ namespace Yontalane.Dialog
         }
 
         /// <summary>
-        /// Checks for the completion of the blast audio source.
+        /// Starts auto continue for this line, once, however many clips it plays.
         /// </summary>
-        /// <returns>An enumerator that checks for the completion of the blast audio source.</returns>
+        private void StartAutoContinue()
+        {
+            if (m_autoContinueRoutine == null)
+            {
+                m_autoContinueRoutine = StartCoroutine(CheckForBlastComplete());
+            }
+        }
+
+        /// <summary>
+        /// Stops a running auto continue.
+        /// </summary>
+        private void StopAutoContinue()
+        {
+            if (m_autoContinueRoutine != null)
+            {
+                StopCoroutine(m_autoContinueRoutine);
+                m_autoContinueRoutine = null;
+            }
+        }
+
+        /// <summary>
+        /// Continues the line once both the text and the blast audio have finished, whichever ends last.
+        /// </summary>
+        /// <returns>An enumerator that waits for the text and the blast audio source.</returns>
         private IEnumerator CheckForBlastComplete()
         {
-            // While the writing is not in progress and the blast audio source is playing, check for the completion of the blast audio source
-            while (m_writingInProgress && BlastAudioSource.isPlaying)
+            while (m_writingInProgress || BlastAudioSource.isPlaying || DialogProcessor.IsPaused)
             {
-                // Wait for the end of the frame
-                yield return new WaitForEndOfFrame();
-
-                // If the writing is not in progress and the blast audio source is not playing, continue the line
-                if (!m_writingInProgress && !BlastAudioSource.isPlaying)
-                {
-                    ContinueHandler();
-                    break;
-                }
+                yield return null;
             }
+
+            m_autoContinueRoutine = null;
+            ContinueHandler();
         }
         #endregion
     }

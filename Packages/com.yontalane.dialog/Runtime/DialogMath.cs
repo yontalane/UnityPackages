@@ -1,3 +1,4 @@
+using System.Globalization;
 using UnityEngine;
 
 namespace Yontalane.Dialog
@@ -42,7 +43,7 @@ namespace Yontalane.Dialog
             variableName = s.Trim();
 
             // Try to get value from DataStorage and parse if present
-            if (DataStorage.TryGetValue(variableName, out string storedValue) && float.TryParse(storedValue, out value))
+            if (DataStorage.TryGetValue(variableName, out string storedValue) && float.TryParse(storedValue, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
             {
                 isVariable = true;
                 return true;
@@ -51,7 +52,7 @@ namespace Yontalane.Dialog
             isVariable = false;
 
             // Try to parse directly as float
-            if (float.TryParse(s, out value))
+            if (float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
             {
                 return true;
             }
@@ -178,7 +179,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(mathData.varNameA, result.ToString());
+                    DataStorage.SetValue(mathData.varNameA, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "-=":
                     result = mathData.a - mathData.b;
@@ -186,7 +187,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(mathData.varNameA, result.ToString());
+                    DataStorage.SetValue(mathData.varNameA, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "/=":
                     result = mathData.a / mathData.b;
@@ -194,7 +195,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(mathData.varNameA, result.ToString());
+                    DataStorage.SetValue(mathData.varNameA, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "*=":
                     result = mathData.a * mathData.b;
@@ -202,7 +203,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(mathData.varNameA, result.ToString());
+                    DataStorage.SetValue(mathData.varNameA, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "%=":
                     result = mathData.a % mathData.b;
@@ -210,7 +211,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(mathData.varNameA, result.ToString());
+                    DataStorage.SetValue(mathData.varNameA, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "^=":
                     result = Mathf.Pow(mathData.a, mathData.b);
@@ -218,7 +219,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(mathData.varNameA, result.ToString());
+                    DataStorage.SetValue(mathData.varNameA, result.ToString(CultureInfo.InvariantCulture));
                     return true;
             }
 
@@ -283,7 +284,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(target, result.ToString());
+                    DataStorage.SetValue(target, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "-":
                     result = mathData.a - mathData.b;
@@ -291,7 +292,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(target, result.ToString());
+                    DataStorage.SetValue(target, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "/":
                     result = mathData.a / mathData.b;
@@ -299,7 +300,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(target, result.ToString());
+                    DataStorage.SetValue(target, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "*":
                     result = mathData.a * mathData.b;
@@ -307,7 +308,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(target, result.ToString());
+                    DataStorage.SetValue(target, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "%":
                     result = mathData.a % mathData.b;
@@ -315,7 +316,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(target, result.ToString());
+                    DataStorage.SetValue(target, result.ToString(CultureInfo.InvariantCulture));
                     return true;
                 case "^":
                     result = Mathf.Pow(mathData.a, mathData.b);
@@ -323,7 +324,7 @@ namespace Yontalane.Dialog
                     {
                         result = Mathf.Round(result);
                     }
-                    DataStorage.SetValue(target, result.ToString());
+                    DataStorage.SetValue(target, result.ToString(CultureInfo.InvariantCulture));
                     return true;
             }
 

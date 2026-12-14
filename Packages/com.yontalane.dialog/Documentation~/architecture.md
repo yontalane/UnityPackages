@@ -176,50 +176,55 @@ parser reads it.
    is appended (minus the `--`) to the raw line before it, scanning from the
    bottom. This runs before anything else, so it also joins onto comments
    and onto whatever line came before.
-4. Classifies each trimmed, non-blank line by its start, **first match
-   wins**, in the order of the table below, and appends `LineData` to the
-   current node.
+4. Reads each trimmed, non-blank line and appends `LineData` to the current
+   node. In order: a `/` comment is skipped; `==>` sets the script's start
+   (only before the first node; after it, the line warns); a leading `\`
+   is removed and marks the line **escaped**; an unescaped `#` opens a node;
+   any other line before the first node warns. Then an unescaped line is
+   tested against the keywords in the table below, **first match wins**;
+   failing those, it's a response if it starts with `-` and contains `=>`,
+   else a spoken line if it contains `:`, else it warns. An escaped line
+   skips the keyword and response tests and goes straight to the
+   spoken-line parse.
 
 | Line starts with (case-insensitive) | Produces |
 |---|---|
-| `/` | Nothing: a comment. One slash is enough; there are no end-of-line comments |
-| `==>` (only before the first node) | The start node, if the caller passed none |
 | `=>` | A line with only `link` |
-| `COUNT` | Three lines: `ifDialogCount` (spaces removed, e.g. `>3`), `link`, `endIf` |
-| `SET COUNT`, `SETCOUNT` | `setDialogCount` (`=` and `:` stripped) |
-| `ADD COUNT`, `ADDCOUNT` | `addDialogCount` (same) |
+| `COUNT`, optional whitespace, then `<`, `>`, `=` or `!` | Three lines: `ifDialogCount` (spaces removed, e.g. `>3`), `link`, `endIf` |
+| `SET COUNT`, `SETCOUNT`, not followed by a letter | `setDialogCount` (`=` and `:` stripped) |
+| `ADD COUNT`, `ADDCOUNT`, not followed by a letter | `addDialogCount` (same) |
 | `SET:` | `setVar`, if the rest splits on `=` into exactly two parts |
 | `IF FUNCTION:`, `IF FUNC:`, `IFF:` | Three lines: `ifFunction` as `FUNC::PARAM=RESULT`, `link`, `endIf`. The result is after the *last* `=`; the parameter is everything after the first comma |
 | `IF:` | Three lines: `ifVar` as `VAR=VALUE`, `link`, `endIf`. The condition must contain exactly one `=` |
 | `DO:`, `!:` | `callFunction` as `FUNC::PARAM`, split at the *first* comma |
 | `LINE:` | `lineBuilderFunction` |
-| `?:`, `?` | `query` ([below](#queries-in-the-text-format)) |
+| `?:`, or `?` on a line containing `&&` | `query` ([below](#queries-in-the-text-format)) |
 | `EXIT` (the whole line) | A line with only `exit` |
-| `#` | A new node named by the rest of the line, trimmed |
-| anything containing `:` | A spoken line ([below](#spoken-lines)) |
-| `-` and containing `=>` | A response on the previous line |
-| anything else | Nothing |
 
 **What follows from the order:**
 
-- **Speaker names are checked against the keywords first.** `Countess: Hi`
-  is read as a `COUNT` line and dropped; `???: Who's there?` is read as a
-  query and dropped; `Do: Re` becomes a function call. See
-  [Known issues](#known-issues).
-- **A response containing a colon** (`- Note: yes => X`) is a spoken line
-  with speaker `- Note`, because the colon test comes before the response
-  test.
+- **Keywords are matched by their shape, so most speaker names pass.**
+  `Countess: Hi`, `Count: Hi`, `Setcounter: Hi` and `???: Who's there?` are
+  spoken lines. Keywords that are exactly a word and a colon (`DO:`,
+  `LINE:`, `SET:`, `IF:`, `IFF:`, `?:`, …) stay reserved: `Do: Re` is a
+  function call, and `\Do: Re` is a spoken line with speaker `Do`. The
+  anchors design must not give a leading `\` another meaning.
+- **A response may contain a colon** (`- Note: yes => X`): the response
+  test comes before the spoken-line test.
 - **`#` opens a node only at the start of a line, and everything after it is
   the name**, so `##Foo` opens a node named `#Foo`. Links strip one leading
   `#` (`FormatLink`), so `=> #Foo` and `=> Foo` both target `Foo`.
-- **Lines before the first `#`** are parsed and then discarded, except
-  `==>`.
 - **Every `IF`-style line is a jump**, expanded to if/link/endIf, so the
   text format can't express a block of lines under a condition, `elseIf`, or
   a condition and text on the same line. JSON can.
-- **Malformed lines are dropped silently**: a `SET:` without one `=`, an
-  `IF:` without `=>`, a query missing a `=>` on any response. There's no
-  error reporting.
+- **Every dropped line logs a warning** (`WarnDropped`), with the asset as
+  its context and the line's number in the file: a keyword line not in its
+  form (a `SET:` without one `=`, an `IF:` without `=>`, a query missing a
+  `=>` on any response, an empty `=>`), a response with no line before it in
+  its node, a line before the first node, `==>` after it, and a line that's
+  none of the above. Line numbers survive `--` joins: `s_lineNumbers` is kept
+  in step with the lines, and a joined line reports its first line.
+  `SET COUNT`/`ADD COUNT` and `DO:`/`LINE:` never fail.
 
 ### Spoken lines
 
@@ -252,9 +257,10 @@ links strip one leading `#`.
 ### The cache
 
 `s_conversions` maps each `TextAsset` to its first result and is never
-cleared. A later call for the same asset returns a new `DialogData` that
-**shares the first call's nodes and lines** and takes **the caller's
-`start`**, not the script's `==>`. So agents that share a script share its
+cleared. The cached result holds the script's own start (its `==>`, or
+empty). Every call, the first included, returns a new `DialogData` that
+**shares the cached nodes and lines** and takes the caller's `start` when
+it's non-empty, otherwise the script's. So agents that share a script share its
 line objects (and any portrait the UI rewrote), a random `[select = ?]` is
 rolled once per asset per session, and editing a script during Play mode
 changes nothing until the domain reloads.
@@ -281,7 +287,10 @@ on start, but nothing reads it.
   a second call replaces the first, whose exit callback never fires.
 - **Order:** add 1 to the dialog count, set agent and node, invoke the
   `Initiate Dialog` UnityEvent, then the `OnInitiateDialog` delegate, *then*
-  set `IsActive`, then `RunLine`. Start listeners see `IsActive == false`.
+  set `IsActive`, stop the previous exit's delayed `IsActive` reset
+  ([Exiting](#exiting)), store the exit callback, then `RunLine`. Start
+  listeners see `IsActive == false`. The callback is stored before the first
+  line runs, so a conversation that exits at once still invokes it.
   The count is incremented before the first line runs, so a script's
   `COUNT` test sees 1 during the first conversation.
 - **`InitiateDialogAt(agent, node, line)`** falls back to the start node, or
@@ -458,11 +467,15 @@ the UI's job. Being static, the pause survives scene loads.
 `ExitDialog` (also `KillDialog`) cancels its open query, if any
 ([Queries](#queries)), clears the agent and node, closes the UI,
 then invokes the `Exit Dialog` UnityEvent, the `OnExitDialog` delegate and the
-caller's callback, in that order. `IsActive` stays true for 0.15 s of
-real time afterward: a coroutine, started only when the processor's
-GameObject is active, clears it ("to ensure the dialog UI is closed", per its
-comment). The caller's callback isn't cleared, and the coroutine isn't
-stopped by a new conversation ([Known issues](#known-issues)).
+caller's callback, in that order. The callback is taken and cleared first, so
+it runs once, and a conversation that the exit events or the callback start
+keeps its own. `KillDialog` does nothing when no agent is set, so with no
+conversation running it neither closes the UI nor fires anything.
+`IsActive` stays true for 0.15 s of real time afterward: a coroutine
+(`m_delayedExit`), started only when the processor's GameObject is active,
+clears it ("to ensure the dialog UI is closed", per its comment). Starting a
+conversation stops it, so chaining a conversation from an exit callback
+keeps `IsActive` true.
 
 ## DataStorage and DialogMath
 
@@ -492,9 +505,10 @@ the processor's built-in functions.
   `A + B + C` computes `A + B`, and subtraction with a negative literal
   (`-3 - B`, `B - -3`) fails.
 - **The `Int` variants** round both operands and the result.
-- **Parsing and formatting use the current culture** (`float.TryParse`,
-  `ToString()` with no culture), so a script's `1.5` reads differently on a
-  system that uses a decimal comma ([Known issues](#known-issues)).
+- **Parsing and formatting use the invariant culture** (`NumberStyles.Float`,
+  `CultureInfo.InvariantCulture`), so `1.5` in a script or in `DataStorage`
+  reads the same on every system. The processor's `Math` function formats
+  its result the same way.
 
 ## The UI contract
 
@@ -537,7 +551,14 @@ lines), marked `[Obsolete]` since its move to Dialog UGUI, and kept so
 existing scenes work. Fix bugs in both or neither, and add features only to
 Dialog UGUI. Its skip and continue buttons must be different buttons (`Start`
 warns if they're the same), and pausing it twice keeps the buttons' original
-`interactable` values. It's the only reason Dialog needs Core and most of the reason it
+`interactable` values. Auto Continue runs once per line that plays a sound or
+voice clip (`StartAutoContinue`): it waits until the text has finished, the
+clip has stopped and dialog is unpaused, whichever comes last, then
+continues (a line with responses still waits for a choice); a new line or `Close` stops it, so it can't continue a later
+line. A new line detaches the previous line's response buttons before
+destroying them (`Destroy` is deferred), so `EndLine`, with typing off,
+counts and highlights only the new line's buttons, and a button's sibling
+index is its response index. It's the only reason Dialog needs Core and most of the reason it
 needs uGUI and TextMeshPro; removing it would leave the two public types that
 name `Image` and `TMP_Text` (see [At a glance](#at-a-glance)).
 
@@ -558,38 +579,14 @@ Found while writing this document and not yet fixed. Remove an entry in the
 release that fixes it. Those marked *probed* were reproduced with a
 temporary editor script; the rest are from reading the code.
 
-- **`==>` never sets the start node** (*probed*). `GetNodeData` takes
-  `line[2..]` of a three-character marker, so `==> Basic Convo` stores the
-  start as `> Basic Convo`, which matches no node, and the conversation falls
-  back to the first node. Scripts whose start node is also their first node
-  don't notice. Fixing it exposes a second problem: the converter's cache
-  returns the *caller's* `start` on later conversions of the same asset
-  ([The cache](#the-cache)), so a second agent sharing the script, or
-  reloading it, loses the `==>` start again.
-- **Speaker names that start with a keyword are misread** (*probed*), because
-  the text format tests keywords first: `Countess: …` and `???: …` are
-  dropped (as a malformed `COUNT` and query), `Do: …` becomes a function call
-  and `Line: …` a line builder. **A response containing a colon**
-  (`- Note: yes => X`) becomes a spoken line.
 - **An `ifDialogCount` operator other than `<`, `>` or `=` jumps
   unconditionally** (*probed*). `COUNT >= 3 => X` stores `>=3`, which doesn't
   parse, so the if-line is treated as empty and the link line after it always
   runs.
-- **`KillDialog` with no conversation running repeats the last exit**
-  (*probed*). `ExitDialog` never clears the stored exit callback, so it
-  closes the UI again and invokes the exit events and the previous
-  conversation's callback a second time.
-- **A conversation started within 0.15 s of another's exit is marked
-  inactive.** The previous exit's coroutine clears `m_isActive` regardless,
-  so `IsActive` is false while the new conversation runs. Chaining
-  conversations from an exit callback does exactly this.
 - **An agent's own inline images are never used**, unless the agent's
   GameObject is also in the processor's `Responders` list:
   `DialogProcessor.GetInlineImageInfo` asks only that list. A
   `ScriptableDialogAgent`'s can't be listed, so its are never used.
-- **`DialogMath` depends on the system culture.** On a system with a decimal
-  comma, `float.TryParse("1.5")` doesn't read `1.5` (with the default number
-  style it's typically `15`), and stored results are written with a comma.
 
 ## Verifying a change
 

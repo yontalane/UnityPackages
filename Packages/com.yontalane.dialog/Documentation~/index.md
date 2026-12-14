@@ -197,12 +197,17 @@ A few additional pieces of Simple Text Format syntax aren't shown in the example
 * `IF FUNCTION:` can also be written as `IF FUNC:` or `IFF:`.
 * `DO:` can also be written as `!:`.
 * `LINE: function name` sets the `lineBuilderFunction` of the line that follows it.
+* `==> NODE` sets the starting node. A start node given to the DialogAgent (its Text Data Start) overrides it.
+* Keywords are recognized by their full form, so most speaker names that begin like a keyword are read as speakers: `COUNT` needs a comparison operator after it (`Countess: Hi` is a spoken line), a `?` query needs `&&` (`???: Who's there?` is a spoken line), and a response may contain a colon (`- Note: yes => Next`). Keywords that are a word and a colon (`DO:`, `LINE:`, `SET:`, `IF:`, `IFF:`, `?:`, and so on) are always keywords; to use one as a speaker name, start the line with a backslash: `\Do [Portrait = Do]: Re mi fa.`
+* A line that can't be read (a keyword line that isn't in its form, a response with no line before it, a line before the first node, or a line with no colon) is skipped with a warning in the Console naming the script and line number.
 
 ## Data Storage
 
 Dialog variables from `ifVar`, `setVar`, and `ifDialogCount` are stored behind the scenes by the DataStorage static class. These variables are universal; this means that if you `setVar` in one DialogAgent's dialog, and then check `ifVar` on the same variable name in another DialogAgent's dialog, you will get the result set in the initial script.
 
 If you want to save and load the dialog state, use `DataStorage.ExportToJson()` and `DataStorage.ImportFromJson(string json)`.
+
+Numbers in `Math` and `Compare` calls, and the values they store, always use a period as the decimal separator, whatever the system's language.
 
 ## Deprecated DialogUI
 

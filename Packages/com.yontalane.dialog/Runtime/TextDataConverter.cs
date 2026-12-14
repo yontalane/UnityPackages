@@ -32,8 +32,11 @@ namespace Yontalane.Dialog
 
         private static readonly List<TextDataConversion> s_conversions = new();
 
+        private static TextAsset s_asset;
+        private static int s_lineNumber;
         private static string s_startNode = string.Empty;
         private static readonly List<string> s_lines = new();
+        private static readonly List<int> s_lineNumbers = new();
         private static readonly List<NodeData> s_nodeData = new();
         private static readonly List<LineData> s_lineData = new();
         private static readonly List<ResponseData> s_responseData = new();
@@ -42,26 +45,30 @@ namespace Yontalane.Dialog
         {
             foreach (TextDataConversion textDataConversion in s_conversions.Where(textDataConversion => textDataConversion.asset == asset))
             {
+                // The cached data holds the script's own start (its ==> line). The caller's start wins only when it names one.
                 return new(textDataConversion.data)
                 {
-                    start = start
+                    start = string.IsNullOrEmpty(start) ? textDataConversion.data.start : start,
                 };
             }
 
-            s_startNode = start;
+            s_asset = asset;
+            s_startNode = string.Empty;
 
             s_nodeData.Clear();
             s_lineData.Clear();
             s_responseData.Clear();
 
             s_lines.Clear();
+            s_lineNumbers.Clear();
             s_lines.AddRange(asset.text.Split('\n'));
             for (int i = 0; i < s_lines.Count; i++)
             {
                 s_lines[i] = s_lines[i].TrimEnd('\r');
+                s_lineNumbers.Add(i + 1);
             }
 
-            FixForLineJoiners(s_lines);
+            FixForLineJoiners(s_lines, s_lineNumbers);
 
             GetNodeData(s_lines);
 
@@ -77,7 +84,12 @@ namespace Yontalane.Dialog
                 data = data,
             });
 
-            return data;
+            s_asset = null;
+
+            return new(data)
+            {
+                start = string.IsNullOrEmpty(start) ? data.start : start,
+            };
         }
 
         /// <summary>
@@ -85,7 +97,8 @@ namespace Yontalane.Dialog
         /// This is used to handle cases where a logical line of text is split across multiple lines in the source.
         /// </summary>
         /// <param name="lines">The list of lines to process and merge as needed.</param>
-        private static void FixForLineJoiners(List<string> lines)
+        /// <param name="lineNumbers">Each line's number in the source, kept in step with the lines.</param>
+        private static void FixForLineJoiners(List<string> lines, List<int> lineNumbers)
         {
             if (lines == null || lines.Count < 2)
             {
@@ -103,10 +116,41 @@ namespace Yontalane.Dialog
                 {
                     lines[i - 1] += line[length..];
                     lines.RemoveAt(i);
+                    lineNumbers.RemoveAt(i);
                 }
             }
         }
 
+        /// <summary>
+        /// Logs a warning naming the script and the source line being parsed, for a line the converter drops.
+        /// </summary>
+        /// <param name="reason">Why the line is dropped.</param>
+        private static void WarnDropped(string reason)
+        {
+            Debug.LogWarning($"Dialog script \"{(s_asset != null ? s_asset.name : string.Empty)}\", line {s_lineNumber}: {reason}. The line is ignored.", s_asset);
+        }
+
+        /// <summary>
+        /// Whether an uppercase line starts with a keyword that isn't followed by a letter, so "SETCOUNTER" doesn't match "SETCOUNT".
+        /// </summary>
+        private static bool StartsWithWord(string lineUp, string keyword)
+        {
+            return lineUp.StartsWith(keyword) && (lineUp.Length == keyword.Length || !char.IsLetter(lineUp[keyword.Length]));
+        }
+
+        /// <summary>
+        /// Whether an uppercase line is a dialog count test: "COUNT", optional whitespace, then a comparison operator.
+        /// </summary>
+        private static bool IsCountTest(string lineUp)
+        {
+            if (!lineUp.StartsWith("COUNT"))
+            {
+                return false;
+            }
+
+            string rest = lineUp[5..].TrimStart();
+            return rest.Length > 0 && (rest[0] == '<' || rest[0] == '>' || rest[0] == '=' || rest[0] == '!');
+        }
 
         private static void GetNodeData(IReadOnlyList<string> lines)
         {
@@ -116,6 +160,7 @@ namespace Yontalane.Dialog
             {
                 string line = lines[i].Trim();
                 string lineUp = line.ToUpper();
+                s_lineNumber = s_lineNumbers[i];
 
                 if (string.IsNullOrWhiteSpace(line))
                 {
@@ -126,107 +171,28 @@ namespace Yontalane.Dialog
                     continue;
                 }
 
-                if (!startedNodes && line.IndexOf("==>") == 0)
+                if (line.IndexOf("==>") == 0)
                 {
-                    if (string.IsNullOrEmpty(s_startNode))
+                    if (startedNodes)
                     {
-                        s_startNode = FormatLink(line[2..]);
+                        WarnDropped("a start line (==>) must come before the first node");
+                    }
+                    else
+                    {
+                        s_startNode = FormatLink(line[3..]);
                     }
                     continue;
                 }
-                else if (lineUp.IndexOf("=>") == 0)
+
+                // A leading backslash escapes a speaker name that looks like a keyword: skip straight to the spoken-line parse.
+                bool escaped = line[0] == '\\';
+                if (escaped)
                 {
-                    LineToLink(line[2..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("COUNT") == 0)
-                {
-                    LineToCount(line[5..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("SET COUNT") == 0)
-                {
-                    LineToSetCount(line[9..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("SETCOUNT") == 0)
-                {
-                    LineToSetCount(line[8..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("ADD COUNT") == 0)
-                {
-                    LineToAddCount(line[9..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("ADDCOUNT") == 0)
-                {
-                    LineToAddCount(line[8..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("SET:") == 0)
-                {
-                    LineToSet(line[4..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("IF FUNCTION:") == 0)
-                {
-                    LineToIfFunction(line["IF FUNCTION:".Length..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("IF FUNC:") == 0)
-                {
-                    LineToIfFunction(line["IF FUNC:".Length..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("IFF:") == 0)
-                {
-                    LineToIfFunction(line["IFF:".Length..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("IF:") == 0)
-                {
-                    LineToIf(line[3..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("DO:") == 0)
-                {
-                    LineToDo(line[3..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("!:") == 0)
-                {
-                    LineToDo(line[2..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("LINE:") == 0)
-                {
-                    LineToBuild(line[5..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("?:") == 0)
-                {
-                    LineToQuery(line["?:".Length..]);
-                    continue;
-                }
-                else if (lineUp.IndexOf("?") == 0)
-                {
-                    LineToQuery(line["?".Length..]);
-                    continue;
-                }
-                else if (lineUp == "EXIT")
-                {
-                    s_lineData.Add(new() { exit = true, });
-                    s_responseData.Clear();
-                    continue;
+                    line = line[1..].TrimStart();
+                    lineUp = line.ToUpper();
                 }
 
-                int poundIndex = line.IndexOf('#');
-                int colonIndex = line.IndexOf(':');
-                int hyphenIndex = line.IndexOf('-');
-                int arrowIndex = line.IndexOf("=>");
-
-                if (poundIndex == 0)
+                if (!escaped && line[0] == '#')
                 {
                     startedNodes = true;
                     if (s_nodeData.Count > 0 && s_lineData.Count > 0)
@@ -234,7 +200,46 @@ namespace Yontalane.Dialog
                         s_nodeData[^1].lines = s_lineData.ToArray();
                     }
                     s_lineData.Clear();
+                    s_responseData.Clear();
                     s_nodeData.Add(new() { name = line[1..].Trim() });
+                    continue;
+                }
+
+                if (!startedNodes)
+                {
+                    WarnDropped("it comes before the first node (#)");
+                    continue;
+                }
+
+                if (!escaped && TryParseKeywordLine(line, lineUp, out bool parsed))
+                {
+                    if (!parsed)
+                    {
+                        WarnDropped("it starts with a keyword but isn't in that keyword's form");
+                    }
+                    continue;
+                }
+
+                int colonIndex = line.IndexOf(':');
+                int arrowIndex = line.IndexOf("=>");
+
+                if (!escaped && line[0] == '-' && arrowIndex != -1)
+                {
+                    if (s_lineData.Count == 0)
+                    {
+                        WarnDropped("a response must follow a line in the same node");
+                        continue;
+                    }
+
+                    string responseText = line[1..arrowIndex].Trim();
+                    string responseLink = FormatLink(line[(arrowIndex + 2)..]);
+
+                    s_responseData.Add(new()
+                    {
+                        text = responseText,
+                        link = responseLink,
+                    });
+                    s_lineData[^1].responses = s_responseData.ToArray();
                 }
                 else if (colonIndex != -1)
                 {
@@ -259,17 +264,9 @@ namespace Yontalane.Dialog
                     });
                     s_responseData.Clear();
                 }
-                else if (hyphenIndex == 0 && arrowIndex != -1 && s_lineData != null && s_lineData.Count > 0)
+                else
                 {
-                    string responseText = line[1..arrowIndex].Trim();
-                    string responseLink = FormatLink(line[(arrowIndex + 2)..]);
-
-                    s_responseData.Add(new()
-                    {
-                        text = responseText,
-                        link = responseLink,
-                    });
-                    s_lineData[^1].responses = s_responseData.ToArray();
+                    WarnDropped("it isn't a recognized line: a spoken line needs a colon after the speaker");
                 }
             }
 
@@ -277,6 +274,94 @@ namespace Yontalane.Dialog
             {
                 s_nodeData[^1].lines = s_lineData.ToArray();
             }
+        }
+
+        /// <summary>
+        /// Parses a line that starts with a keyword in its real shape.
+        /// </summary>
+        /// <param name="line">The trimmed line.</param>
+        /// <param name="lineUp">The trimmed line in uppercase.</param>
+        /// <param name="parsed">False if the line starts with a keyword but is malformed, so nothing was added.</param>
+        /// <returns>Whether the line starts with a keyword. If not, it's a response or a spoken line.</returns>
+        private static bool TryParseKeywordLine(string line, string lineUp, out bool parsed)
+        {
+            parsed = true;
+
+            if (lineUp.StartsWith("=>"))
+            {
+                parsed = LineToLink(line[2..]);
+            }
+            else if (IsCountTest(lineUp))
+            {
+                parsed = LineToCount(line[5..]);
+            }
+            else if (StartsWithWord(lineUp, "SET COUNT"))
+            {
+                LineToSetCount(line[9..]);
+            }
+            else if (StartsWithWord(lineUp, "SETCOUNT"))
+            {
+                LineToSetCount(line[8..]);
+            }
+            else if (StartsWithWord(lineUp, "ADD COUNT"))
+            {
+                LineToAddCount(line[9..]);
+            }
+            else if (StartsWithWord(lineUp, "ADDCOUNT"))
+            {
+                LineToAddCount(line[8..]);
+            }
+            else if (lineUp.StartsWith("SET:"))
+            {
+                parsed = LineToSet(line[4..]);
+            }
+            else if (lineUp.StartsWith("IF FUNCTION:"))
+            {
+                parsed = LineToIfFunction(line["IF FUNCTION:".Length..]);
+            }
+            else if (lineUp.StartsWith("IF FUNC:"))
+            {
+                parsed = LineToIfFunction(line["IF FUNC:".Length..]);
+            }
+            else if (lineUp.StartsWith("IFF:"))
+            {
+                parsed = LineToIfFunction(line["IFF:".Length..]);
+            }
+            else if (lineUp.StartsWith("IF:"))
+            {
+                parsed = LineToIf(line[3..]);
+            }
+            else if (lineUp.StartsWith("DO:"))
+            {
+                LineToDo(line[3..]);
+            }
+            else if (lineUp.StartsWith("!:"))
+            {
+                LineToDo(line[2..]);
+            }
+            else if (lineUp.StartsWith("LINE:"))
+            {
+                LineToBuild(line[5..]);
+            }
+            else if (lineUp.StartsWith("?:"))
+            {
+                parsed = LineToQuery(line["?:".Length..]);
+            }
+            else if (lineUp.StartsWith("?") && line.Contains("&&"))
+            {
+                parsed = LineToQuery(line["?".Length..]);
+            }
+            else if (lineUp == "EXIT")
+            {
+                s_lineData.Add(new() { exit = true, });
+                s_responseData.Clear();
+            }
+            else
+            {
+                return false;
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -403,13 +488,14 @@ namespace Yontalane.Dialog
         /// Converts a line to a setVar function.
         /// </summary>
         /// <param name="line">The line of text to parse.</param>
-        private static void LineToSet(string line)
+        /// <returns>False if the line is malformed, so nothing was added.</returns>
+        private static bool LineToSet(string line)
         {
             string[] parts = line.Split('=');
 
             if (parts.Length != 2)
             {
-                return;
+                return false;
             }
 
             VarData varData = new()
@@ -420,6 +506,8 @@ namespace Yontalane.Dialog
 
             s_lineData.Add(new() { setVar = varData, });
             s_responseData.Clear();
+
+            return true;
         }
 
         /// <summary>
@@ -457,17 +545,20 @@ namespace Yontalane.Dialog
         /// Adds a link marker to s_lineData and clears any existing response data.
         /// </summary>
         /// <param name="line">The line of text to parse.</param>
-        private static void LineToLink(string line)
+        /// <returns>False if the line is malformed, so nothing was added.</returns>
+        private static bool LineToLink(string line)
         {
             line = line.Trim();
 
             if (string.IsNullOrEmpty(line))
             {
-                return;
+                return false;
             }
 
             s_lineData.Add(new() { link = FormatLink(line), });
             s_responseData.Clear();
+
+            return true;
         }
 
         /// <summary>
@@ -475,13 +566,14 @@ namespace Yontalane.Dialog
         /// Adds an ifDialogCount, a link, and an endIf marker to s_lineData, and clears any existing response data.
         /// </summary>
         /// <param name="line">The line of text to parse.</param>
-        private static void LineToCount(string line)
+        /// <returns>False if the line is malformed, so nothing was added.</returns>
+        private static bool LineToCount(string line)
         {
             string[] setting = line.Split("=>");
 
             if (setting.Length != 2)
             {
-                return;
+                return false;
             }
 
             setting[0] = setting[0].Replace(" ", "");
@@ -489,6 +581,8 @@ namespace Yontalane.Dialog
             s_lineData.Add(new() { link = FormatLink(setting[1]), });
             s_lineData.Add(new() { endIf = true, });
             s_responseData.Clear();
+
+            return true;
         }
 
         /// <summary>
@@ -496,7 +590,8 @@ namespace Yontalane.Dialog
         /// Adds an ifVar, a link, and an endIf marker to s_lineData, and clears any existing response data.
         /// </summary>
         /// <param name="line">The line of text to parse.</param>
-        private static void LineToIf(string line)
+        /// <returns>False if the line is malformed, so nothing was added.</returns>
+        private static bool LineToIf(string line)
         {
             // Split the input line into two parts using "=>" to separate the condition from the link.
             string[] setting = line.Split("=>");
@@ -504,7 +599,7 @@ namespace Yontalane.Dialog
             // If the split does not result in exactly two parts, exit the function.
             if (setting.Length != 2)
             {
-                return;
+                return false;
             }
 
             // Further split the condition part using "=" to separate the variable and its expected value.
@@ -513,7 +608,7 @@ namespace Yontalane.Dialog
             // If the split does not result in exactly two parts, exit the function.
             if (checking.Length != 2)
             {
-                return;
+                return false;
             }
 
             // Add an ifVar entry, a link entry, an endIf marker to s_lineData, and clear any existing response data.
@@ -521,6 +616,8 @@ namespace Yontalane.Dialog
             s_lineData.Add(new() { link = FormatLink(setting[1]), });
             s_lineData.Add(new() { endIf = true, });
             s_responseData.Clear();
+
+            return true;
         }
 
         /// <summary>
@@ -528,13 +625,14 @@ namespace Yontalane.Dialog
         /// optional description, and associated responses and links, and adds the resulting query data to s_lineData.
         /// </summary>
         /// <param name="line">The line of text to parse as a query.</param>
-        private static void LineToQuery(string line)
+        /// <returns>False if the line is malformed, so nothing was added.</returns>
+        private static bool LineToQuery(string line)
         {
             // Split the input line into pieces using "&&" as the delimiter to separate the query and its responses.
             string[] linePieces = line.Split("&&");
             if (linePieces.Length < 2)
             {
-                return;
+                return false;
             }
 
             // Extract the main query text and optional description (if present, separated by "||").
@@ -568,7 +666,7 @@ namespace Yontalane.Dialog
 
                 if (pieces.Length != 2)
                 {
-                    return;
+                    return false;
                 }
 
                 queryResponseTexts[i] = pieces[0].Trim();
@@ -606,6 +704,8 @@ namespace Yontalane.Dialog
             // Add the constructed LineData to the list and clear any existing response data.
             s_lineData.Add(lineData);
             s_responseData.Clear();
+
+            return true;
         }
 
         private static void ProcessQuerySettings(ref string text, int responseCount, out int initialSelection)
@@ -654,20 +754,21 @@ namespace Yontalane.Dialog
         /// Adds an ifFunction, a link, and an endIf marker to s_lineData, and clears any existing response data.
         /// </summary>
         /// <param name="line">The line of text to parse.</param>
-        private static void LineToIfFunction(string line)
+        /// <returns>False if the line is malformed, so nothing was added.</returns>
+        private static bool LineToIfFunction(string line)
         {
             // Split the line into the condition and the link using "=>"
             string[] setting = line.Split("=>");
             if (setting.Length != 2)
             {
-                return;
+                return false;
             }
 
             // Split the condition part into the function/parameter and the value using "="
             int index = setting[0].LastIndexOf('=');
             if (index <= 0 || index >= setting[0].Length - 1)
             {
-                return;
+                return false;
             }
             string[] checking = new string[2];
             checking[0] = setting[0][..index];
@@ -694,6 +795,8 @@ namespace Yontalane.Dialog
             s_lineData.Add(new() { link = FormatLink(setting[1]), });
             s_lineData.Add(new() { endIf = true, });
             s_responseData.Clear();
+
+            return true;
         }
 
         /// <summary>

@@ -86,6 +86,7 @@ namespace Yontalane.Dialog
         private bool m_isQueryOpen = false;
         private readonly List<string> m_nodeHistory = new();
         private UnityAction m_exitDialogCode = null;
+        private Coroutine m_delayedExit = null;
         private readonly List<IDialogResponder> m_responders = new();
         private LineData m_tempLineData = null;
         private static bool s_isPaused = false;
@@ -197,9 +198,17 @@ namespace Yontalane.Dialog
 
         #region Public Methods
         /// <summary>
-        /// Exits the dialog and triggers the appropriate callbacks.
+        /// Exits the dialog and triggers the appropriate callbacks. Does nothing when no dialog is running.
         /// </summary>
-        public void KillDialog() => ExitDialog();
+        public void KillDialog()
+        {
+            if (DialogAgent == null)
+            {
+                return;
+            }
+
+            ExitDialog();
+        }
 
         /// <summary>
         /// Checks with the DialogProcessor and DialogAgent to see if the given word is a replaceable keyword. If so, returns the result.
@@ -249,7 +258,7 @@ namespace Yontalane.Dialog
                 case "MathF":
                 case "Mathf":
                     bool mathFloatSuccess = parameter.TryExecuteMathF(out float mathFloatResult);
-                    result = mathFloatResult.ToString();
+                    result = mathFloatResult.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     return mathFloatSuccess;
 
                 case "MathInt":
@@ -541,10 +550,10 @@ namespace Yontalane.Dialog
                 Instance.m_initiateDialog?.Invoke();
                 Instance.OnInitiateDialog?.Invoke();
                 Instance.m_isActive = true;
+                Instance.StopDelayedExit();
+                Instance.m_exitDialogCode = onExitDialog;
                 Instance.RunLine();
             }
-
-            Instance.m_exitDialogCode = onExitDialog;
         }
 
         /// <summary>
@@ -606,10 +615,10 @@ namespace Yontalane.Dialog
                 Instance.m_initiateDialog?.Invoke();
                 Instance.OnInitiateDialog?.Invoke();
                 Instance.m_isActive = true;
+                Instance.StopDelayedExit();
+                Instance.m_exitDialogCode = onExitDialog;
                 Instance.RunLine();
             }
-
-            Instance.m_exitDialogCode = onExitDialog;
         }
 
         /// <summary>
@@ -1086,6 +1095,10 @@ namespace Yontalane.Dialog
         /// </summary>
         private void ExitDialog()
         {
+            // Take the callback first, so it runs once, and a conversation the exit events or the callback start keeps its own.
+            UnityAction exitDialogCode = m_exitDialogCode;
+            m_exitDialogCode = null;
+
             // A dialog that ends while its query is open (KillDialog) cancels the query, so it doesn't block the next one.
             if (m_isQueryOpen)
             {
@@ -1096,9 +1109,10 @@ namespace Yontalane.Dialog
             DialogAgent = null;
             m_nodeData = null;
             m_lineIndex = 0;
+            StopDelayedExit();
             if (gameObject.activeSelf)
             {
-                StartCoroutine(DelayedExit());
+                m_delayedExit = StartCoroutine(DelayedExit());
             }
             if (TryGetDialogUI(out IDialogUI ui))
             {
@@ -1107,7 +1121,19 @@ namespace Yontalane.Dialog
 
             m_exitDialog?.Invoke();
             OnExitDialog?.Invoke();
-            m_exitDialogCode?.Invoke();
+            exitDialogCode?.Invoke();
+        }
+
+        /// <summary>
+        /// Stops the previous exit's delayed IsActive reset, so it can't mark a newer conversation inactive.
+        /// </summary>
+        private void StopDelayedExit()
+        {
+            if (m_delayedExit != null)
+            {
+                StopCoroutine(m_delayedExit);
+                m_delayedExit = null;
+            }
         }
 
         /// <summary>
@@ -1118,6 +1144,7 @@ namespace Yontalane.Dialog
         {
             yield return new WaitForSecondsRealtime(0.15f);
             m_isActive = false;
+            m_delayedExit = null;
         }
 
         /// <summary>
