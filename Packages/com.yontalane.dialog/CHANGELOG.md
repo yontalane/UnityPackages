@@ -26,6 +26,7 @@
 - DialogProcessor: `ifDialogCount` accepts `<=`, `>=`, `!=` and `==` as well as `<`, `>` and `=`, so `COUNT >= 3 => X` in the text format works. A test that can't be read is false, with a warning, instead of making the jump after it run every time
 - DialogProcessor: the current agent's Inline Image Replacement Info reaches the UI whether or not the agent is in the processor's Responders list, so a ScriptableDialogAgent's images work
 - DialogUI (obsolete): skipping after a line has ended no longer ends the line again, which doubled its response images and its On Display Line event
+- DialogUI (obsolete): inline images appear in the line text with typing off and when the line is skipped before typing starts, and in the speaker field, where until now the marker text was hidden and no image was shown
 
 ## [1.0.112] - 2026.12.13
 

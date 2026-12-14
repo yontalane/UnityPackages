@@ -60,6 +60,7 @@ namespace Yontalane.Dialog
         private LineData m_line = null;
         private string m_text = null;
         private bool m_writingInProgress = false;
+        private bool m_textImagesCreated = false;
         private Coroutine m_autoContinueRoutine = null;
         private Action<string> m_lineCompleteCallback = null;
         private bool m_canUseContinueHandler = true;
@@ -416,6 +417,7 @@ namespace Yontalane.Dialog
 
             // Destroy any inline images from the previous dialog line before initializing the new one
             DestroyInlineImages();
+            m_textImagesCreated = false;
 
             line.portrait = replaceInlineText(line.portrait);
 
@@ -815,6 +817,7 @@ namespace Yontalane.Dialog
             m_textField.text = $"{inlineSpeakerText}{m_text}";
             yield return new WaitForEndOfFrame();
             PrepareInlineImages(ref m_textField, s_inlineImageReplacementPostProcessingInfo);
+            m_textImagesCreated = true;
 
             RefreshInlineImages(-1);
 
@@ -960,19 +963,24 @@ namespace Yontalane.Dialog
             // Set the writing in progress flag to false
             m_writingInProgress = false;
 
+            // WriteOut makes the text's images after its first frame. With typing off, or a skip before then,
+            // none exist yet, so make them here. The speaker field's are always made here.
+            List<InlineImageReplacementPostProcessingInfo> textImages = m_textImagesCreated ? null : s_inlineImageReplacementPostProcessingInfo;
+            m_textImagesCreated = true;
+
             // If the speaker field exists, format the speaker field text and the text field text individually
             if (m_speakerField != null)
             {
                 m_speakerField.text = FormatInlineText(m_speaker);
-                PrepareInlineImages(ref m_speakerField, null);
+                PrepareInlineImages(ref m_speakerField, s_inlineImageReplacementPostProcessingInfo);
                 m_textField.text = FormatInlineText(m_text);
-                PrepareInlineImages(ref m_textField, null);
+                PrepareInlineImages(ref m_textField, textImages);
             }
             else
             {
                 // If the speaker field does not exist, format the text field text and include the speaker text within it
                 m_textField.text = FormatInlineText(m_speaker) + FormatInlineText(m_text);
-                PrepareInlineImages(ref m_textField, null);
+                PrepareInlineImages(ref m_textField, textImages);
             }
 
             // Make all characters visible

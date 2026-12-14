@@ -559,7 +559,12 @@ line. A new line detaches the previous line's response buttons before
 destroying them (`Destroy` is deferred), so `EndLine`, with typing off,
 counts and highlights only the new line's buttons, and a button's sibling
 index is its response index. Skip does nothing once the line has ended
-(`m_writingInProgress` is false), so the line's end events run once. It's the only reason Dialog needs Core and most of the reason it
+(`m_writingInProgress` is false), so the line's end events run once. Inline
+images: `WriteOut` makes the line text's images after its first frame
+(`m_textImagesCreated`), and `EndLine` makes them when it hasn't (typing off,
+or a skip before then), plus the speaker field's, which only `EndLine` makes;
+so a separate speaker field's images appear when the line ends, not as it
+types. It's the only reason Dialog needs Core and most of the reason it
 needs uGUI and TextMeshPro; removing it would leave the two public types that
 name `Image` and `TMP_Text` (see [At a glance](#at-a-glance)).
 
