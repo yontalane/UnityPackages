@@ -4,10 +4,12 @@
 
 ### Added
 
+- QueryProcessor: `IsOpen` reports whether a query is open, and `Cancel()` ends one without an answer (raising On Query End with an empty response)
 - QueryProcessor: the overloads whose callback takes the chosen response as a string accept an optional `selectCallback`, like the others
 
 ### Changed
 
+- QueryProcessor: starting a query while another is open is refused with a warning, instead of replacing it and dropping its callbacks. A query closed without an answer (for example with QueryUI's `Close()`) must now be ended with `QueryProcessor.Cancel()`
 - QueryProcessor: a query started without an `id` has an empty `Id`, instead of reusing the previous query's
 - Documented the Inspector events, the default `Id` and the string-callback overloads
 

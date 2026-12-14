@@ -13,7 +13,8 @@ namespace Yontalane.Query
         
         private Action<QueryEventData> m_callback;
         private Action<QueryEventData> m_selectCallback;
-        private Action<string> m_stringCallback;
+        private QueryEventData m_openQuery;
+        private bool m_isOpen;
 
         [Header(("UI"))]
         
@@ -40,8 +41,44 @@ namespace Yontalane.Query
         /// </summary>
         public string Id { get; private set; } = string.Empty;
 
+        /// <summary>
+        /// Whether a query is open: started and not yet answered or canceled. While one is open, starting another is refused.
+        /// </summary>
+        public static bool IsOpen => Instance != null && Instance.m_isOpen;
+
+        /// <summary>
+        /// End the open query without an answer: raises On Query End with an empty chosen response and drops the query's callbacks, which never fire.
+        /// Call this when the query's UI is closed without a response. It doesn't close the UI itself.
+        /// </summary>
+        public static void Cancel()
+        {
+            if (!IsOpen)
+            {
+                return;
+            }
+
+            QueryEventData output = Instance.m_openQuery;
+            Instance.EndQuery();
+            Instance.m_onQueryEnd?.Invoke(output);
+        }
+
+        private Action<QueryEventData> EndQuery()
+        {
+            Action<QueryEventData> callback = m_callback;
+            m_isOpen = false;
+            m_callback = null;
+            m_selectCallback = null;
+            return callback;
+        }
+
         public void Callback(QueryEventData data)
         {
+            // An answer to a query that's already answered or canceled is ignored.
+            if (!m_isOpen)
+            {
+                return;
+            }
+
             QueryEventData output = new()
             {
                 queryId = Id,
@@ -50,14 +87,22 @@ namespace Yontalane.Query
                 responses = data.responses,
                 chosenResponse = data.chosenResponse,
             };
-            
+
+            // Close before the callback, which may open the next query.
+            Action<QueryEventData> callback = EndQuery();
+
             // End before the callback: the callback may open the next query, whose Start must follow this End.
             m_onQueryEnd?.Invoke(output);
-            m_callback?.Invoke(output);
+            callback?.Invoke(output);
         }
 
         public void SelectCallback(QueryEventData data)
         {
+            if (!m_isOpen)
+            {
+                return;
+            }
+
             QueryEventData output = new()
             {
                 queryId = Id,
@@ -71,7 +116,7 @@ namespace Yontalane.Query
             m_onQueryChangeSelection?.Invoke(output);
         }
 
-        private static void CallbackConverter(QueryEventData eventData) => Instance.m_stringCallback?.Invoke(eventData.chosenResponse);
+        private static Action<QueryEventData> ConvertCallback(Action<string> callback) => callback == null ? null : eventData => callback(eventData.chosenResponse);
 
         /// <summary>
         /// Initiate a query. QueryUI sets up the query window using the parameters and relies on the Animator to open the window.
@@ -114,20 +159,29 @@ namespace Yontalane.Query
                 return;
             }
 
+            // Only one query can be open at a time.
+            if (processor.m_isOpen)
+            {
+                Debug.LogWarning($"{nameof(QueryProcessor)}: query \"{text}\" refused because query \"{processor.m_openQuery.prompt}\" is still open. Wait for its answer, or call {nameof(QueryProcessor)}.{nameof(Cancel)} first.");
+                return;
+            }
+
             // Set the query ID and assign the provided callbacks and main text.
             processor.Id = id;
-            Instance.m_callback = callback;
-            Instance.m_selectCallback = selectCallback;
-            ui.Initialize(text, description, responses, initialSelection, Instance.Callback, Instance.SelectCallback);
-            
-            Instance.m_onQueryStart?.Invoke(new()
+            processor.m_callback = callback;
+            processor.m_selectCallback = selectCallback;
+            processor.m_openQuery = new()
             {
                 queryId = id,
                 prompt = text,
                 description = description,
                 responses = responses,
                 chosenResponse = string.Empty,
-            });
+            };
+            processor.m_isOpen = true;
+            ui.Initialize(text, description, responses, initialSelection, processor.Callback, processor.SelectCallback);
+
+            processor.m_onQueryStart?.Invoke(processor.m_openQuery);
         }
 
         /// <summary>
@@ -191,10 +245,7 @@ namespace Yontalane.Query
         /// <param name="callback">The function to call when a response is chosen.</param>
         /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
         public static void Initiate(string id, string text, string[] responses, Action<string> callback, Action<QueryEventData> selectCallback = null)
-        {
-            if (Instance != null) Instance.m_stringCallback = callback;
-            Initiate(id, text, responses, CallbackConverter, selectCallback);
-        }
+            => Initiate(id, text, responses, ConvertCallback(callback), selectCallback);
 
         /// <summary>
         /// Initiate a query. QueryUI sets up the query window using the parameters and relies on the Animator to open the window.
@@ -206,10 +257,7 @@ namespace Yontalane.Query
         /// <param name="callback">The function to call when a response is chosen.</param>
         /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
         public static void InitiateWithDescription(string id, string text, string description, string[] responses, Action<string> callback, Action<QueryEventData> selectCallback = null)
-        {
-            if (Instance != null) Instance.m_stringCallback = callback;
-            InitiateWithDescription(id, text, description, responses, CallbackConverter, selectCallback);
-        }
+            => InitiateWithDescription(id, text, description, responses, ConvertCallback(callback), selectCallback);
 
         /// <summary>
         /// Initiate a query. QueryUI sets up the query window using the parameters and relies on the Animator to open the window.
@@ -230,10 +278,7 @@ namespace Yontalane.Query
         /// <param name="callback">The function to call when a response is chosen.</param>
         /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
         public static void InitiateWithDescription(string text, string description, string[] responses, int initialSelection, Action<string> callback, Action<QueryEventData> selectCallback = null)
-        {
-            if (Instance != null) Instance.m_stringCallback = callback;
-            InitiateWithDescription(string.Empty, text, description, responses, initialSelection, CallbackConverter, selectCallback);
-        }
+            => InitiateWithDescription(string.Empty, text, description, responses, initialSelection, ConvertCallback(callback), selectCallback);
 
         /// <summary>
         /// Initiate a query. QueryUI sets up the query window using the parameters and relies on the Animator to open the window.
@@ -244,10 +289,7 @@ namespace Yontalane.Query
         /// <param name="callback">The function to call when a response is chosen.</param>
         /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
         public static void InitiateWithDescription(string text, string description, string[] responses, Action<string> callback, Action<QueryEventData> selectCallback = null)
-        {
-            if (Instance != null) Instance.m_stringCallback = callback;
-            InitiateWithDescription(string.Empty, text, description, responses, 0, CallbackConverter, selectCallback);
-        }
+            => InitiateWithDescription(string.Empty, text, description, responses, 0, ConvertCallback(callback), selectCallback);
 
         /// <summary>
         /// Display an alert with a confirm and cancel button.

@@ -55,8 +55,8 @@ treat every public member as API. Repeat the search for a type's uses across
 2. A caller invokes a static `QueryProcessor.Initiate`, `InitiateWithDescription`
    or `Alert`. Every overload funnels into one method, the
    `Initiate(id, text, description, responses, initialSelection, callback, selectCallback)`
-   overload, which resolves the UI, stores the callbacks and calls
-   `IQueryUI.Initialize`.
+   overload, which resolves the UI, refuses the query if one is open, stores
+   the callbacks, marks the query open and calls `IQueryUI.Initialize`.
 3. The UI builds and shows itself. When the player highlights or chooses a
    response, it calls back into the processor (through delegates the
    processor passed to `Initialize`), not to the caller.
@@ -66,22 +66,30 @@ treat every public member as API. Repeat the search for a type's uses across
    first).
 
 The processor never shows or hides anything and never learns that a query
-is over except through the `Callback` its UI calls.
+is over except through the `Callback` its UI calls, or a `Cancel` call.
 
 ## QueryProcessor
 
 `QueryProcessor.cs`
 
-- **One slot of state.** `m_callback`, `m_selectCallback`, `m_stringCallback`
-  and `Id` are single fields. A second `Initiate` before the first is
-  answered replaces the first query's callbacks, which never fire, and the UI
-  rebuilds itself over the first query. There's no queue and no cancel.
-- **The string-callback overloads** (`Action<string>`) store the callback in
-  `m_stringCallback` and pass the static `CallbackConverter` as the real
-  callback. `CallbackConverter` reads `Instance.m_stringCallback` when the
-  player answers, so it uses whichever string callback was set last. Their
-  optional `selectCallback` passes straight through, typed as
-  `Action<QueryEventData>` like the other overloads'.
+- **One query at a time.** `m_callback`, `m_selectCallback`, `m_openQuery`
+  (the Start event's data, reused for a cancel's End) and `Id` are single
+  fields, guarded by `m_isOpen`. `Initiate` sets it after the setup check;
+  while it's set, another `Initiate` logs a warning and returns without
+  touching the UI or the fields. `EndQuery` clears it and both callbacks,
+  returning the callback for `Callback` to invoke. Once a query is closed,
+  `Callback` and `SelectCallback` ignore calls, so a late or second answer
+  from a UI fires nothing.
+- **`Cancel`** ends the open query without an answer and raises
+  `On Query End` with `m_openQuery`'s data. It's the only way out of a
+  query whose UI closed without calling back (the UGUI `QueryUI`s' public
+  `Close()`, Dialog's `KillDialog` mid-query, which calls it). Nothing calls
+  it automatically: if a query's UI goes away unanswered, every later query
+  is refused until someone does.
+- **The string-callback overloads** (`Action<string>`) wrap the callback in
+  a closure (`ConvertCallback`) that passes `chosenResponse`, so a refused
+  call changes nothing. Their optional `selectCallback` passes straight
+  through, typed as `Action<QueryEventData>` like the other overloads'.
 - **`Id`** is set on every `Initiate`, never cleared. The overloads with no
   `id` parameter, `Alert`'s included, pass `""`.
 - **`Callback` and `SelectCallback` are public** because they are what the
@@ -89,13 +97,12 @@ is over except through the `Callback` its UI calls.
   them. Both copy the event data and overwrite `queryId` with `Id`: a UI's
   own value for it is ignored.
 - **Event order.** `Initiate` calls `ui.Initialize` first, then raises
-  `On Query Start` (with an empty `chosenResponse`). `Callback` raises
-  `On Query End` first, then invokes the caller's callback, so a callback
+  `On Query Start` (with an empty `chosenResponse`). `Callback` closes the
+  query, raises `On Query End`, then invokes the caller's callback, so a callback
   that starts the next query (Dialog does when a response leads to another
   query line) fires the new `On Query Start` after the old `On Query End`.
 - **No processor or no UI** logs "not properly set up" and returns, without
-  calling the callback. The `Action<string>` overloads skip storing their
-  callback when there's no processor, then fall into the same check.
+  calling the callback.
 - **Resolving the UI** happens on every call: `m_queryUI`'s `IQueryUI` if it
   has one, otherwise the one on the processor's own object. A `Query UI`
   object with no `IQueryUI` falls back silently to the attached one.
@@ -120,7 +127,9 @@ initialSelection, callback, selectCallback)`. What an implementation must do:
   `chosenResponse`; the processor adds `queryId`.
 - Call `selectCallback` when the highlighted response changes. The processor
   always passes one.
-- Close itself. Nothing in the processor hides the UI. The callback may open
+- Close itself. Nothing in the processor hides the UI. A UI, or its caller,
+  that closes a query without an answer calls `QueryProcessor.Cancel()`, or
+  the processor keeps refusing new queries. The callback may open
   another query (Dialog's does), so an implementation must be ready to be
   initialized again from inside `callback`: Query UGUI closes first, then
   calls back; Dialog UI Toolkit calls back first, then clears its active flag.

@@ -18,14 +18,16 @@ For a simple confirm/cancel or single-button "OK" prompt, use `QueryProcessor.Al
 * `static void` **InitiateWithDescription(...)**: Same as `Initiate`, but always takes a `description` string to display underneath the main prompt.
 * `static void` **Alert(...)**: Convenience overloads for a simple confirm/cancel (or single "OK" button) prompt, built on top of `Initiate`.
 * `string` **Id**: The active query's unique ID — the `id` value most recently passed to `Initiate`.
+* `static bool` **IsOpen**: Whether a query is open: started, and not yet answered or canceled.
+* `static void` **Cancel()**: Ends the open query without an answer. Its callbacks never fire, and On Query End is raised with an empty `chosenResponse`. It doesn't close the UI: call it when you close the query's UI yourself, or a later query will be refused. Does nothing when no query is open.
 
 `QueryProcessor` also exposes three events in the Inspector (each receives a `QueryEventData`), so a scene can react without code:
 
 * **On Query Start**: Raised when a query opens, after the UI has been initialized. `chosenResponse` is empty.
 * **On Query Change Selection**: Raised when the highlighted response changes but hasn't yet been chosen, right after the query's `selectCallback`.
-* **On Query End**: Raised when the player chooses a response, before the query's `callback`. If that callback opens another query, its On Query Start follows this event.
+* **On Query End**: Raised when the player chooses a response, before the query's `callback`, or when the query is canceled, with an empty `chosenResponse`. If that callback opens another query, its On Query Start follows this event.
 
-Only one query can be open at a time: starting a second before the first is answered replaces it, and the first query's callbacks never fire.
+Only one query can be open at a time: starting a second before the first is answered or canceled is refused with a warning, and nothing is shown. A query is closed before its callback runs, so the callback can start the next one.
 
 ### IQueryUI
 
