@@ -921,6 +921,12 @@ namespace Yontalane.Dialog
         /// </summary>
         private void SkipWriteOut()
         {
+            // The line has already ended: skipping again would run EndLine twice.
+            if (!m_writingInProgress)
+            {
+                return;
+            }
+
             // Stop all coroutines
             StopAllCoroutines();
 

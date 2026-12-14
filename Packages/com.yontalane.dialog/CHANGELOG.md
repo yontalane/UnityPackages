@@ -23,6 +23,9 @@
 - DialogProcessor: `Math` and `Compare` read and write numbers with the invariant culture, so `1.5` means the same on every system. A value saved on a system that uses a decimal comma reads differently afterward
 - DialogUI (obsolete): Auto Continue continues once the text and the line's sound or voice clip have finished
 - DialogUI (obsolete): with typing off, a line ignores the previous line's response buttons, so a line with no responses shows the continue button, and the highlighted response is one of the line's own
+- DialogProcessor: `ifDialogCount` accepts `<=`, `>=`, `!=` and `==` as well as `<`, `>` and `=`, so `COUNT >= 3 => X` in the text format works. A test that can't be read is false, with a warning, instead of making the jump after it run every time
+- DialogProcessor: the current agent's Inline Image Replacement Info reaches the UI whether or not the agent is in the processor's Responders list, so a ScriptableDialogAgent's images work
+- DialogUI (obsolete): skipping after a line has ended no longer ends the line again, which doubled its response images and its On Display Line event
 
 ## [1.0.112] - 2026.12.13
 

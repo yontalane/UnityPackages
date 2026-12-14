@@ -289,7 +289,7 @@ namespace Yontalane.Dialog
         }
 
         /// <summary>
-        /// Aggregates inline image replacement information from all dialog responders.
+        /// Aggregates inline image replacement information from the current dialog agent and all dialog responders.
         /// </summary>
         /// <param name="info">A list to which inline image replacement info will be added.</param>
         /// <returns>True if any responder added or modified inline image info; otherwise, false.</returns>
@@ -297,8 +297,16 @@ namespace Yontalane.Dialog
         {
             bool changed = false;
 
+            // The current agent is asked first, and skipped below if it is also in the list, so it isn't counted twice.
+            if (DialogAgent != null)
+            {
+                changed = DialogAgent.GetInlineImageInfo(info);
+            }
+
             foreach (IDialogResponder responder in m_responders)
             {
+                if (ReferenceEquals(responder, DialogAgent)) continue;
+
                 changed = responder.GetInlineImageInfo(info) || changed;
             }
 
@@ -998,10 +1006,13 @@ namespace Yontalane.Dialog
         {
             result = false;
 
-            if (string.IsNullOrEmpty(lineData.ifDialogCount) || lineData.ifDialogCount.Length <= 1) return false;
+            if (string.IsNullOrEmpty(lineData.ifDialogCount)) return false;
 
-            string leftSide = lineData.ifDialogCount[..1];
-            string rightSide = lineData.ifDialogCount[1..];
+            // The operator is one or two characters; a two-character one is tried first.
+            string condition = lineData.ifDialogCount;
+            int operatorLength = condition.Length >= 2 && condition[1] == '=' && condition[0] is '<' or '>' or '!' or '=' ? 2 : 1;
+            string leftSide = condition[..operatorLength];
+            string rightSide = condition[operatorLength..];
 
             if (int.TryParse(rightSide, out int intValue))
             {
@@ -1011,16 +1022,28 @@ namespace Yontalane.Dialog
                     case "<":
                         result = count < intValue;
                         return true;
+                    case "<=":
+                        result = count <= intValue;
+                        return true;
                     case ">":
                         result = count > intValue;
                         return true;
+                    case ">=":
+                        result = count >= intValue;
+                        return true;
                     case "=":
+                    case "==":
                         result = count == intValue;
+                        return true;
+                    case "!=":
+                        result = count != intValue;
                         return true;
                 }
             }
 
-            return false;
+            // An unparsable test is a false test: the line is still an ifDialogCount line, so its link doesn't run.
+            Debug.LogWarning($"DialogProcessor: can't read the dialog count test \"{condition}\" (an operator <, <=, >, >=, =, == or != and a whole number); treating it as false.");
+            return true;
         }
 
         /// <summary>

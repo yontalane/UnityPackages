@@ -319,7 +319,7 @@ decides the line's kind; later fields on that line are ignored.
 | 6 | `ifVar` set | True: advance. False: skip ([Conditionals](#conditionals)) |
 | 7 | `ifFunction` set | Same |
 | 8 | `query` has text and responses | Open the query; stop |
-| 9 | `ifDialogCount` parses | Same as 6 |
+| 9 | `ifDialogCount` set | Same as 6 (an unparsable one is false) |
 | 10 | `elseIf` | Skip to the next `elseIf` or `endIf`, then past it |
 | 11 | `endIf` | Advance |
 | 12 | No speaker and no text | Advance (this is where pure link lines jump) |
@@ -374,10 +374,10 @@ the same way.
   function returns `null` or empty. The first handler that returns `true`
   decides it ([Responders](#responders-functions-and-keywords)); if none
   does, the test is false.
-- **`ifDialogCount`** is one operator character (`<`, `>` or `=`) and an
-  integer. Anything else (`>=`, `<=`, `!=`) doesn't parse, so step 9 doesn't
-  match and the line is treated as empty: in a text-format `COUNT` line, the
-  jump that follows then happens unconditionally ([Known issues](#known-issues)).
+- **`ifDialogCount`** is an operator (`<`, `<=`, `>`, `>=`, `=`, `==` or
+  `!=`) and an integer, compared with the current agent's dialog count. A
+  value that doesn't parse is a false test with a warning: step 9 still
+  matches, so a text-format `COUNT` line's jump doesn't run.
 
 ### Responders, functions and keywords
 
@@ -392,7 +392,7 @@ current agent is consulted separately, whether or not it's in the list.
 | `ifFunction` | Processor, agent, every listed responder | First to return `true` decides |
 | `lineBuilderFunction` | Processor (always `false`), agent, listed responders except the agent | First to return `true` wins |
 | `<<keyword>>` | Processor, agent, listed responders | First to return `true` wins |
-| Inline images | Listed responders only | All contribute |
+| Inline images | Agent, then listed responders except the agent | All contribute |
 
 - **Built-in functions** in the processor's `DialogFunction`: `DisableDialog`,
   and the `Math*` and `Compare*` families, which go to `DialogMath`
@@ -558,7 +558,8 @@ continues (a line with responses still waits for a choice); a new line or `Close
 line. A new line detaches the previous line's response buttons before
 destroying them (`Destroy` is deferred), so `EndLine`, with typing off,
 counts and highlights only the new line's buttons, and a button's sibling
-index is its response index. It's the only reason Dialog needs Core and most of the reason it
+index is its response index. Skip does nothing once the line has ended
+(`m_writingInProgress` is false), so the line's end events run once. It's the only reason Dialog needs Core and most of the reason it
 needs uGUI and TextMeshPro; removing it would leave the two public types that
 name `Image` and `TMP_Text` (see [At a glance](#at-a-glance)).
 
@@ -578,15 +579,6 @@ value (`TextData` is 40), so a new `DialogAgentInputType` value lands in the
 Found while writing this document and not yet fixed. Remove an entry in the
 release that fixes it. Those marked *probed* were reproduced with a
 temporary editor script; the rest are from reading the code.
-
-- **An `ifDialogCount` operator other than `<`, `>` or `=` jumps
-  unconditionally** (*probed*). `COUNT >= 3 => X` stores `>=3`, which doesn't
-  parse, so the if-line is treated as empty and the link line after it always
-  runs.
-- **An agent's own inline images are never used**, unless the agent's
-  GameObject is also in the processor's `Responders` list:
-  `DialogProcessor.GetInlineImageInfo` asks only that list. A
-  `ScriptableDialogAgent`'s can't be listed, so its are never used.
 
 ## Verifying a change
 
