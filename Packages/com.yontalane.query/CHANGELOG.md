@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Documented the Inspector events, `Id` reuse and the string-callback overloads
+
 ### Fixed
 
 - QueryUI (obsolete): closing the query, or opening another, cancels the pending delayed highlight so it can't select a button of the wrong query
