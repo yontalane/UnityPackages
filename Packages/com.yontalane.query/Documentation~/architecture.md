@@ -162,7 +162,9 @@ features only to Query UGUI.
   selected button reports nothing.
 - **Highlighting** the initial selection runs twice: immediately, and again
   after `BUTTON_HIGHLIGHT_DELAY` (0.25 s), because an Animator that
-  deactivates the buttons can clear the first one.
+  deactivates the buttons can clear the first one. `Close` and the next
+  `Initialize` stop the pending second run (`m_delayedHighlight`), so it
+  can't highlight a button of a closed or replaced query.
 - **`OnClickResponse(Button)`** reports `m_responsesText[index]`, the index
   read from the button's name like `OnSelectResponse`, not the button's label,
   which a prefab may change.

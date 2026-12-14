@@ -82,6 +82,7 @@ namespace Yontalane.Query
         private string[] m_responsesText;
 
         private bool m_isOn = false;
+        private Coroutine m_delayedHighlight = null;
         #endregion
 
         protected override void Awake()
@@ -103,6 +104,8 @@ namespace Yontalane.Query
         [Obsolete("QueryUI has been moved to a separate package and will be removed from the Query package in a future update. Please replace this component in your project with the QueryUI component found in the QueryUGUI package.")]
         public void Initialize(string text, string description, string[] responses, int initialSelection, Action<QueryEventData> callback, Action<QueryEventData> selectCallback)
         {
+            StopDelayedHighlight();
+
             m_callback = callback;
             m_selectCallback = selectCallback;
             m_text.text = text;
@@ -171,7 +174,7 @@ namespace Yontalane.Query
             {
                 initialSelection = initialSelection < 0 ? 0 : initialSelection >= responses.Length ? responses.Length - 1 : initialSelection;
                 m_responses[initialSelection].GetComponent<Button>().Highlight();
-                StartCoroutine(DelayedHighlight(this, initialSelection));
+                m_delayedHighlight = StartCoroutine(DelayedHighlight(this, initialSelection));
             }
 
             // Show the query UI using the appropriate method (Animator or SetActive).
@@ -207,6 +210,8 @@ namespace Yontalane.Query
         /// </summary>
         public void Close()
         {
+            StopDelayedHighlight();
+
             if (m_showType == ShowType.Animator && m_animator != null)
             {
                 m_animator.SetBool(ANIMATION_PARAMETER, false);
@@ -230,6 +235,17 @@ namespace Yontalane.Query
             {
                 queryUI.m_responses[index].GetComponent<Button>().Highlight();
             }
+        }
+
+        private void StopDelayedHighlight()
+        {
+            if (m_delayedHighlight == null)
+            {
+                return;
+            }
+
+            StopCoroutine(m_delayedHighlight);
+            m_delayedHighlight = null;
         }
 
         private void OnSelectResponse(Button response)

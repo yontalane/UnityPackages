@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- QueryUI (obsolete): closing the query, or opening another, cancels the pending delayed highlight so it can't select a button of the wrong query
 - QueryUI (obsolete): a clicked response reports its response text, not its button's label
 - Declared the uGUI package (which includes TextMeshPro) as a dependency, which the obsolete QueryUI needs
 - Removed the unused Input System reference and dependency
