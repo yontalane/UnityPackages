@@ -83,8 +83,7 @@ is over except through the `Callback` its UI calls.
   optional `selectCallback` passes straight through, typed as
   `Action<QueryEventData>` like the other overloads'.
 - **`Id`** is set on every `Initiate`, never cleared. The overloads with no
-  `id` parameter pass the current `Id` along, so they inherit the previous
-  query's ID, or `""` if none has run. `Alert` without an ID does the same.
+  `id` parameter, `Alert`'s included, pass `""`.
 - **`Callback` and `SelectCallback` are public** because they are what the
   processor hands to the UI as delegates, not because callers should invoke
   them. Both copy the event data and overwrite `queryId` with `Id`: a UI's

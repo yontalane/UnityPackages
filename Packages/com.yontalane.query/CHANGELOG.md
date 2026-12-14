@@ -8,7 +8,8 @@
 
 ### Changed
 
-- Documented the Inspector events, `Id` reuse and the string-callback overloads
+- QueryProcessor: a query started without an `id` has an empty `Id`, instead of reusing the previous query's
+- Documented the Inspector events, the default `Id` and the string-callback overloads
 
 ### Fixed
 
