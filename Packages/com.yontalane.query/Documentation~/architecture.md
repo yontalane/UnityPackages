@@ -18,14 +18,13 @@ its state in one slot, so it can hold only one query at a time.
 
 | | |
 |---|---|
-| Package | `com.yontalane.query`; declares `com.yontalane.core` 1.0.44 |
+| Package | `com.yontalane.query`; declares `com.unity.ugui` 2.0.0 and `com.yontalane.core` 1.0.44 |
 | Runtime assembly | `Yontalane.Query.Runtime` (`Runtime/`), namespace `Yontalane.Query`, references Core's runtime assembly and TextMeshPro, all platforms. There is no Editor assembly |
 | Unity | 6000.0 or later |
 
-**Implicit dependencies.** uGUI and TextMeshPro (`UnityEngine.UI`, `TMPro`), which the
-obsolete `QueryUI` uses, are referenced by the asmdef but not declared in
-`package.json`, so a project without them fails to compile Query. Removing
-the obsolete `QueryUI` would end the need for uGUI and TextMeshPro here.
+**uGUI.** `com.unity.ugui` (which includes TextMeshPro: `UnityEngine.UI`,
+`TMPro`) is declared because the obsolete `QueryUI` uses it. Removing the
+obsolete `QueryUI` would end the need for it here.
 
 **Conventions** shared by the files: components carry
 `[AddComponentMenu("Yontalane/Query/<Name>")]` and `[DisallowMultipleComponent]`;

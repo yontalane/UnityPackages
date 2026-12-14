@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Declared the uGUI package (which includes TextMeshPro) as a dependency, which the obsolete QueryUI needs
 - Removed the unused Input System reference and dependency
 - QueryProcessor: `On Query End` fires before the query's callback, so a callback that opens another query sees that query's `On Query Start` after it
 - QueryProcessor: starting a query in a scene with no QueryProcessor logs "not properly set up" instead of throwing
