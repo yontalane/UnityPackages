@@ -100,10 +100,14 @@ namespace Yontalane.Query
         {
             // Get the singleton instance of QueryUI.
             QueryProcessor processor = Instance;
-            IQueryUI ui = Instance.m_queryUI != null && Instance.m_queryUI.TryGetComponent(out IQueryUI queryUI) ? queryUI : Instance.TryGetComponent(out IQueryUI attachedUI) ? attachedUI : null;
+            IQueryUI ui = null;
+            if (processor != null)
+            {
+                ui = processor.m_queryUI != null && processor.m_queryUI.TryGetComponent(out IQueryUI queryUI) ? queryUI : processor.TryGetComponent(out IQueryUI attachedUI) ? attachedUI : null;
+            }
 
             // If the QueryUI instance is not found, log an error and exit.
-            if (processor == null || ui == null)
+            if (ui == null)
             {
                 Debug.LogError($"{nameof(QueryProcessor)} not properly set up.");
                 return;
@@ -186,7 +190,7 @@ namespace Yontalane.Query
         /// <param name="callback">The function to call when a response is chosen.</param>
         public static void Initiate(string id, string text, string[] responses, Action<string> callback)
         {
-            Instance.m_stringCallback = callback;
+            if (Instance != null) Instance.m_stringCallback = callback;
             Initiate(id, text, responses, CallbackConverter);
         }
 
@@ -200,7 +204,7 @@ namespace Yontalane.Query
         /// <param name="callback">The function to call when a response is chosen.</param>
         public static void InitiateWithDescription(string id, string text, string description, string[] responses, Action<string> callback)
         {
-            Instance.m_stringCallback = callback;
+            if (Instance != null) Instance.m_stringCallback = callback;
             InitiateWithDescription(id, text, description, responses, CallbackConverter);
         }
 
@@ -222,7 +226,7 @@ namespace Yontalane.Query
         /// <param name="callback">The function to call when a response is chosen.</param>
         public static void InitiateWithDescription(string text, string description, string[] responses, int initialSelection, Action<string> callback)
         {
-            Instance.m_stringCallback = callback;
+            if (Instance != null) Instance.m_stringCallback = callback;
             InitiateWithDescription(Instance != null ? Instance.Id : string.Empty, text, description, responses, initialSelection, CallbackConverter);
         }
 
@@ -235,7 +239,7 @@ namespace Yontalane.Query
         /// <param name="callback">The function to call when a response is chosen.</param>
         public static void InitiateWithDescription(string text, string description, string[] responses, Action<string> callback)
         {
-            Instance.m_stringCallback = callback;
+            if (Instance != null) Instance.m_stringCallback = callback;
             InitiateWithDescription(Instance != null ? Instance.Id : string.Empty, text, description, responses, 0, CallbackConverter);
         }
 

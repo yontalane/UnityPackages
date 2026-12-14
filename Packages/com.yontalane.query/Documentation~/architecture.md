@@ -94,6 +94,9 @@ is over except through the `Callback` its UI calls.
   caller's callback first, then `On Query End`. If the callback starts the
   next query (Dialog does when a response leads to another query line), the
   new query's `On Query Start` fires before the old one's `On Query End`.
+- **No processor or no UI** logs "not properly set up" and returns, without
+  calling the callback. The `Action<string>` overloads skip storing their
+  callback when there's no processor, then fall into the same check.
 - **Resolving the UI** happens on every call: `m_queryUI`'s `IQueryUI` if it
   has one, otherwise the one on the processor's own object. A `Query UI`
   object with no `IQueryUI` falls back silently to the attached one.
@@ -164,17 +167,6 @@ features only to Query UGUI.
 - **`OnClickResponse`** is ignored unless `m_isOn`; it plays the click sound
   (an `AudioSource` parented to `Camera.main`, so a MainCamera must exist),
   closes, then invokes the callback.
-
-## Known issues
-
-Found while writing this document and not yet fixed. Remove an entry in the
-release that fixes it.
-
-- **A scene with no `QueryProcessor` throws `NullReferenceException`**
-  instead of logging the intended error. `Initiate` reads `Instance.m_queryUI`
-  on its first line, before the `processor == null || ui == null` check that
-  would log "not properly set up", and the `Action<string>` overloads write
-  `Instance.m_stringCallback` before calling it.
 
 ## Verifying a change
 

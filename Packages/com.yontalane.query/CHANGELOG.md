@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- QueryProcessor: starting a query in a scene with no QueryProcessor logs "not properly set up" instead of throwing
 - QueryUI (obsolete): hovering a response with the pointer selects it, so the highlighted response, the select callback and Submit always agree
 
 ## [1.0.22] - 2026.07.10
