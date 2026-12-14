@@ -199,7 +199,7 @@
       "source": "embedded",
       "dependencies": {
         "com.unity.ugui": "2.0.0",
-        "com.yontalane.core": "1.0.44",
+        "com.yontalane.core": "1.0.49",
         "com.yontalane.query": "1.0.23"
       }
     },

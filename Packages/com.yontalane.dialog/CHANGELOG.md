@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Requires Core 1.0.49
+
 ## [1.0.113] - 2026.12.14
 
 ### Changed
