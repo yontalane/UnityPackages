@@ -43,8 +43,8 @@ dependency because its `DialogDemo` scene uses this `QueryUI` for the
 sample's query lines. Behavior others rely on comes through Query:
 
 - **Dialog** asks queries through `QueryProcessor.InitiateWithDescription`
-  and matches the chosen *text* back to a response, so `chosenResponse` must
-  be exactly one of the strings in `responses`.
+  and follows the response at `chosenIndex`, so the index must be the
+  button's position in `responses`.
 - **`QueryUI.OnQueryUILoaded`** is a `QueryUIHandler` (Query's delegate
   type), so changing that type in Query changes this API.
 
@@ -146,10 +146,14 @@ script by GUID) before changing a public member.
   child and passes that text on. On the default path they're the same
   string ([Known issues](#known-issues)).
 - **`OnClickResponse(string)` is public**, so a scene can answer the open
-  query with any string, including one that isn't a response.
+  query with any string, including one that isn't a response. Having no
+  button, it reports the first response with that text as `chosenIndex`
+  (-1 if none); the button path goes through a private
+  `OnClickResponse(string, int)` with the index from the button's name.
 - **The event data** carries `prompt` and `description` read back from the
-  text fields, the `responses` array as passed in, and `chosenResponse`. The
-  processor adds `queryId`.
+  text fields, the `responses` array as passed in, `chosenResponse`, and
+  `chosenIndex` (the button's name, for select and click alike). The
+  processor adds `queryId` and checks the index against the text.
 - **The click sound** plays through one static `AudioSource`, created on
   first use and parented to `Camera.main`, so a camera tagged MainCamera must
   exist when `Button Click` is set. It's destroyed with that camera and
@@ -164,9 +168,10 @@ code. Remove an entry in the release that fixes it.
   `OnClickResponse(Button)` passes `GetComponentInChildren<TMP_Text>().text`
   rather than `m_responsesText[index]`, so an `OnOverrideChoiceInstantiation`
   that changes the label text (which its own documentation invites) hands
-  the processor a string that isn't a response. Dialog then matches nothing
-  and the conversation stalls. A button with no `TMP_Text` child throws on
-  click. `OnSelectResponse` already uses the index.
+  the processor a string that isn't a response. `chosenIndex` is still
+  right (the processor keeps an in-range index whose text matches no
+  response), so Dialog follows the right link, but a string callback gets
+  the label. A button with no `TMP_Text` child throws on click. `OnSelectResponse` already uses the index.
 - **The delayed highlight outlives its query.** `DelayedHighlight` isn't
   stopped by `Close` or by the next `Initialize`. A query answered within
   0.25 s (pressing Submit on the initial selection) gets its button

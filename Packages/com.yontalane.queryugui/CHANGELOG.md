@@ -1,9 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.7] - 2026.12.13
+
+### Added
+
+* Fills the chosen response's index (`QueryEventData.chosenIndex`, Query 1.0.23), so Dialog tells apart responses with the same text
 
 ### Changed
 
+* Requires Query 1.0.23
 * Documented that closing an unanswered query with `Close()` needs `QueryProcessor.Cancel()` too, now that Query refuses a query while another is open
 
 ### Fixed
