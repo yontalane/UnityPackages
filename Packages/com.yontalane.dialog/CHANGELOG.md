@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.113] - 2026.12.14
+
+### Changed
+
+- `package.json` now declares uGUI (`com.unity.ugui` 2.0.0, which includes TextMeshPro), which Dialog already needed, so the Package Manager won't let a project remove it out from under Dialog
 
 ### Fixed
 

@@ -23,18 +23,10 @@ for everything.
 
 | | |
 |---|---|
-| Package | `com.yontalane.dialog`; declares `com.yontalane.core` 1.0.44 and `com.yontalane.query` 1.0.20 |
+| Package | `com.yontalane.dialog`; declares `com.unity.ugui` 2.0.0 (uGUI, which includes TextMeshPro: `UnityEngine.UI`, `TMPro`), `com.yontalane.core` 1.0.44 and `com.yontalane.query` 1.0.23. Two public types need uGUI: `PortraitEvent` holds an `Image`, and `InlineImageReplacementPostProcessingInfo` holds a `TMP_Text` and an `Image`; so does the obsolete `DialogUI`. Core is used only by the obsolete `DialogUI` (`Singleton<T>`, `Utility.RefreshLayoutGroupsImmediateAndRecursive`, the `Highlight` extension); nothing else in Dialog touches it |
 | Runtime assembly | `Yontalane.Dialog.Runtime` (`Runtime/`), namespace `Yontalane.Dialog`, references Core's and Query's runtime assemblies and TextMeshPro, all platforms. `AssemblyInfo.cs` grants `InternalsVisibleTo` to `Yontalane.DialogUGUI.Runtime` and `Yontalane.DialogUIElements.Runtime` |
 | Editor assembly | `Yontalane.Dialog.Editor` (`Editor/`), namespace `YontalaneEditor.Dialog`, references the runtime assembly, Editor only |
 | Unity | 6000.0 or later |
-
-**Implicit dependencies.** uGUI and TextMeshPro (`UnityEngine.UI`, `TMPro`)
-are used but not declared in `package.json`. Two public types need them:
-`PortraitEvent` holds an `Image`, and `InlineImageReplacementPostProcessingInfo`
-holds a `TMP_Text` and an `Image`. So does the obsolete `DialogUI`. **Core**
-is used only by the obsolete `DialogUI` (`Singleton<T>`,
-`Utility.RefreshLayoutGroupsImmediateAndRecursive`, the `Highlight`
-extension); nothing else in Dialog touches it.
 
 **Conventions** shared by the files: components carry
 `[AddComponentMenu("Yontalane/Dialog/<Name>")]`; serialized fields are
