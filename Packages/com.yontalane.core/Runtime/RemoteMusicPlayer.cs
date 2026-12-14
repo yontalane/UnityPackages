@@ -140,19 +140,12 @@ namespace Yontalane
             yield return www.SendWebRequest();
 
             // If the download failed, log the error.
-            if (www.result == UnityWebRequest.Result.ConnectionError)
+            if (www.result != UnityWebRequest.Result.Success)
             {
                 Debug.LogWarning(www.error);
             }
             else
             {
-                // Create a new GameObject to play the music.
-                GameObject child = new() { name = "Music Player" };
-                child.transform.SetParent(transform);
-                child.transform.localPosition = Vector3.zero;
-                child.transform.localEulerAngles = Vector3.zero;
-                child.transform.localScale = Vector3.one;
-
                 AudioSource audioSource;
 
                 // If the track already has an assigned AudioSource, use it and add it to the list of pre-existing audio sources.
@@ -164,6 +157,13 @@ namespace Yontalane
                 // If the track does not have an assigned AudioSource, create a new one.
                 else
                 {
+                    // Create a new GameObject to play the music.
+                    GameObject child = new() { name = "Music Player" };
+                    child.transform.SetParent(transform);
+                    child.transform.localPosition = Vector3.zero;
+                    child.transform.localEulerAngles = Vector3.zero;
+                    child.transform.localScale = Vector3.one;
+
                     // Add an AudioSource component to the GameObject.
                     audioSource = child.AddComponent<AudioSource>();
 

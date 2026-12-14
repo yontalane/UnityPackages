@@ -13,6 +13,7 @@
 - SerializableDictionary: every `foreach` now starts at the first pair, so you can loop over a dictionary more than once and nest loops over it; `Reset` now resets to before the first pair
 - Animation Fixer: Prepend no longer gives root-object curves a trailing `/` (prepending `Body/` now puts them on `Body`)
 - Animation Fixer: Automatic Fix leaves a path unresolved when its match is already animated in the clip or matched by another broken path, so it never overwrites a curve; unresolved paths are counted once each
+- RemoteMusicPlayer: a "Music Player" child is created only for a track with no AudioSource of its own, and a failed download of any kind (including an HTTP error) now logs a warning and plays nothing
 
 ## [1.0.48] - 2026.07.12
 

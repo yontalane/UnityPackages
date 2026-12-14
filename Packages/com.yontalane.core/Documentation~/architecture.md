@@ -186,7 +186,10 @@ not the pool.
 
 **RemoteMusicPlayer** downloads each track's URL with
 `UnityWebRequestMultimedia.GetAudioClip(url, AudioType.MPEG)` (MP3 only)
-and plays it on the track's `AudioSource` or a new child one. `MusicVolume`
+and plays it on the track's `AudioSource`, or, when the track has none, on
+an `AudioSource` added to a new "Music Player" child (made only then). Any
+result but success logs a warning and plays nothing. `Stop` destroys those
+children and stops the assigned sources. `MusicVolume`
 and `MusicOn` are virtual, for a subclass to wire into a game's settings.
 
 ### Animation events
@@ -311,11 +314,6 @@ property paths of curves in animation clips.
 
 Found while writing this document and not yet fixed. Remove an entry in the
 release that fixes it.
-
-- **`RemoteMusicPlayer`** creates a "Music Player" child for every track,
-  even one that supplies its own `AudioSource`, and `Stop` never destroys
-  those; it treats only connection errors as failures, so after an HTTP
-  error it still tries to read the response as a clip.
 
 ## Verifying a change
 
