@@ -420,12 +420,15 @@ The handler gets the clone of the builder line, not the line it replaces.
 
 `CheckQuery` replaces keywords in the prompt, description and response texts
 and calls `QueryProcessor.InitiateWithDescription` with the script's
-`initialSelection`. The dialog UI isn't told; what stays on screen is up to
-it. `OnQueryResponse` gets the chosen *text*, re-runs keyword replacement on
-each response, takes the first match and calls `AdvanceLine` with its link.
-Two responses with the same text can't be told apart, and a response whose
-keywords resolve differently by the time it's answered matches nothing, so
-the conversation stalls. Query runs the callback synchronously, so a
+`initialSelection`, passing an empty `id` and a `QueryEventData` callback.
+The dialog UI isn't told; what stays on screen is up to it. The responses go
+to Query in the script's order, so `OnQueryResponse` takes the
+`QueryEventData`'s `chosenIndex` (Query 1.0.23) straight into the line's
+`responses` and calls `AdvanceLine` with that response's link. Two responses
+with the same text each keep their own link, and keywords that resolve
+differently by answer time don't matter. An index out of range (-1: no
+response matched, such as UI Elements' cancel) does nothing, as an
+unmatched text did before. Query runs the callback synchronously, so a
 response that leads straight to another query opens it from inside the first
 query's callback (Query closes a query before its callback, so the next one
 isn't refused).

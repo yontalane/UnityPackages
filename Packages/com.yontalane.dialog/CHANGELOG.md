@@ -1,9 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.112] - 2026.12.13
+
+### Changed
+
+- Requires Query 1.0.23
 
 ### Fixed
 
+- DialogProcessor: a query's response is found by its index, not its text, so two responses with the same text each lead to their own node, and a response whose keywords change before it's answered still advances
 - DialogProcessor: a dialog that ends while its query is open, for example through `KillDialog`, cancels that query, so Query doesn't refuse every query after it
 
 ## [1.0.111] - 2026.07.10

@@ -953,7 +953,7 @@ namespace Yontalane.Dialog
 
                 // QueryProcessor refuses a query while another is open, so only a query it accepts is this dialog's to cancel.
                 m_isQueryOpen = !Query.QueryProcessor.IsOpen;
-                Query.QueryProcessor.InitiateWithDescription(ReplaceInlineText(queryData.text), ReplaceInlineText(description), responses, queryData.initialSelection, OnQueryResponse);
+                Query.QueryProcessor.InitiateWithDescription(string.Empty, ReplaceInlineText(queryData.text), ReplaceInlineText(description), responses, queryData.initialSelection, OnQueryResponse);
                 return true;
             }
 
@@ -963,8 +963,8 @@ namespace Yontalane.Dialog
         /// <summary>
         /// Handles the response from a query dialog.
         /// </summary>
-        /// <param name="response">The selected response text.</param>
-        private void OnQueryResponse(string response)
+        /// <param name="response">The chosen response. Its index matches the query line's responses, which are passed in order.</param>
+        private void OnQueryResponse(Query.QueryEventData response)
         {
             m_isQueryOpen = false;
 
@@ -974,11 +974,11 @@ namespace Yontalane.Dialog
                 return;
             }
             
+            // The index, not the text, so two responses with the same text each follow their own link.
             QueryData queryData = m_nodeData.lines[m_lineIndex].query;
-            foreach (ResponseData possibleResponse in queryData.responses.Where(possibleResponse => ReplaceInlineText(possibleResponse.text).Equals(response)))
+            if (response.chosenIndex >= 0 && response.chosenIndex < queryData.responses.Length)
             {
-                AdvanceLine(possibleResponse.link);
-                break;
+                AdvanceLine(queryData.responses[response.chosenIndex].link);
             }
         }
 
