@@ -189,10 +189,11 @@ namespace Yontalane.Query
         /// <param name="text">The query message.</param>
         /// <param name="responses">The possible responses.</param>
         /// <param name="callback">The function to call when a response is chosen.</param>
-        public static void Initiate(string id, string text, string[] responses, Action<string> callback)
+        /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
+        public static void Initiate(string id, string text, string[] responses, Action<string> callback, Action<QueryEventData> selectCallback = null)
         {
             if (Instance != null) Instance.m_stringCallback = callback;
-            Initiate(id, text, responses, CallbackConverter);
+            Initiate(id, text, responses, CallbackConverter, selectCallback);
         }
 
         /// <summary>
@@ -203,10 +204,11 @@ namespace Yontalane.Query
         /// <param name="description">The query description text.</param>
         /// <param name="responses">The possible responses.</param>
         /// <param name="callback">The function to call when a response is chosen.</param>
-        public static void InitiateWithDescription(string id, string text, string description, string[] responses, Action<string> callback)
+        /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
+        public static void InitiateWithDescription(string id, string text, string description, string[] responses, Action<string> callback, Action<QueryEventData> selectCallback = null)
         {
             if (Instance != null) Instance.m_stringCallback = callback;
-            InitiateWithDescription(id, text, description, responses, CallbackConverter);
+            InitiateWithDescription(id, text, description, responses, CallbackConverter, selectCallback);
         }
 
         /// <summary>
@@ -215,7 +217,8 @@ namespace Yontalane.Query
         /// <param name="text">The query message.</param>
         /// <param name="responses">The possible responses.</param>
         /// <param name="callback">The function to call when a response is chosen.</param>
-        public static void Initiate(string text, string[] responses, Action<string> callback) => Initiate(Instance != null ? Instance.Id : string.Empty, text, responses, callback);
+        /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
+        public static void Initiate(string text, string[] responses, Action<string> callback, Action<QueryEventData> selectCallback = null) => Initiate(Instance != null ? Instance.Id : string.Empty, text, responses, callback, selectCallback);
 
         /// <summary>
         /// Initiate a query. QueryUI sets up the query window using the parameters and relies on the Animator to open the window.
@@ -225,10 +228,11 @@ namespace Yontalane.Query
         /// <param name="responses">The possible responses.</param>
         /// <param name="initialSelection">The initially selected response.</param>
         /// <param name="callback">The function to call when a response is chosen.</param>
-        public static void InitiateWithDescription(string text, string description, string[] responses, int initialSelection, Action<string> callback)
+        /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
+        public static void InitiateWithDescription(string text, string description, string[] responses, int initialSelection, Action<string> callback, Action<QueryEventData> selectCallback = null)
         {
             if (Instance != null) Instance.m_stringCallback = callback;
-            InitiateWithDescription(Instance != null ? Instance.Id : string.Empty, text, description, responses, initialSelection, CallbackConverter);
+            InitiateWithDescription(Instance != null ? Instance.Id : string.Empty, text, description, responses, initialSelection, CallbackConverter, selectCallback);
         }
 
         /// <summary>
@@ -238,10 +242,11 @@ namespace Yontalane.Query
         /// <param name="description">The query description text.</param>
         /// <param name="responses">The possible responses.</param>
         /// <param name="callback">The function to call when a response is chosen.</param>
-        public static void InitiateWithDescription(string text, string description, string[] responses, Action<string> callback)
+        /// <param name="selectCallback">The function to call when a response is selected but not yet chosen.</param>
+        public static void InitiateWithDescription(string text, string description, string[] responses, Action<string> callback, Action<QueryEventData> selectCallback = null)
         {
             if (Instance != null) Instance.m_stringCallback = callback;
-            InitiateWithDescription(Instance != null ? Instance.Id : string.Empty, text, description, responses, 0, CallbackConverter);
+            InitiateWithDescription(Instance != null ? Instance.Id : string.Empty, text, description, responses, 0, CallbackConverter, selectCallback);
         }
 
         /// <summary>

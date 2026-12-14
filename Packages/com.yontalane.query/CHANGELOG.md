@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- QueryProcessor: the overloads whose callback takes the chosen response as a string accept an optional `selectCallback`, like the others
+
 ### Changed
 
 - Documented the Inspector events, `Id` reuse and the string-callback overloads

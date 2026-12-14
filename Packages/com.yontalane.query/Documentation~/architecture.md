@@ -79,8 +79,9 @@ is over except through the `Callback` its UI calls.
 - **The string-callback overloads** (`Action<string>`) store the callback in
   `m_stringCallback` and pass the static `CallbackConverter` as the real
   callback. `CallbackConverter` reads `Instance.m_stringCallback` when the
-  player answers, so it uses whichever string callback was set last. These
-  overloads can't carry a `selectCallback`; they also clear the previous one.
+  player answers, so it uses whichever string callback was set last. Their
+  optional `selectCallback` passes straight through, typed as
+  `Action<QueryEventData>` like the other overloads'.
 - **`Id`** is set on every `Initiate`, never cleared. The overloads with no
   `id` parameter pass the current `Id` along, so they inherit the previous
   query's ID, or `""` if none has run. `Alert` without an ID does the same.
