@@ -435,9 +435,6 @@ namespace Yontalane.Dialog
         /// <returns>True if the line builder was invoked; otherwise, false.</returns>
         public bool GetLineDataBuilderResult(string call, LineData lineData)
         {
-            // Create a new LineData object to hold the result.
-            lineData = null;
-
             // If a line builder event is assigned, invoke it to process the line.
             if (m_lineBuilder != null)
             {

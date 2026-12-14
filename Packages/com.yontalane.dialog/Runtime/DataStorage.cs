@@ -353,7 +353,7 @@ namespace Yontalane.Dialog
                     output += delimiterB;
                 }
 
-                output += $"{s_data.vars[i].key}={s_data.vars[i].value}";
+                output += $"{s_data.vars[i].key}{delimiterA}{s_data.vars[i].value}";
             }
 
             return output;

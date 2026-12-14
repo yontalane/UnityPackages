@@ -595,9 +595,6 @@ namespace Yontalane.Dialog
                 nodeData = dialogAgent.Data.nodes[0];
             }
             
-            Instance.m_nodeData = nodeData;
-            Instance.m_lineIndex = lineIndex < 0 ? 0 : lineIndex >= nodeData.lines.Length ? nodeData.lines.Length - 1 : lineIndex;
-            
             Instance.m_nodeHistory.Clear();
 
             if (nodeData != null)
@@ -605,7 +602,7 @@ namespace Yontalane.Dialog
                 AddDialogCount(dialogAgent.ID);
                 Instance.DialogAgent = dialogAgent;
                 Instance.m_nodeData = nodeData;
-                Instance.m_lineIndex = lineIndex;
+                Instance.m_lineIndex = lineIndex < 0 ? 0 : lineIndex >= nodeData.lines.Length ? nodeData.lines.Length - 1 : lineIndex;
                 Instance.m_initiateDialog?.Invoke();
                 Instance.OnInitiateDialog?.Invoke();
                 Instance.m_isActive = true;
@@ -797,7 +794,7 @@ namespace Yontalane.Dialog
                 m_nodeData = linkedNodeDataFromResponse;
                 m_lineIndex = 0;
             }
-            else if (!string.IsNullOrEmpty(m_nodeData.lines[m_lineIndex].link) && TryGetNode(DialogAgent.Data, m_nodeData.lines[m_lineIndex].link, out NodeData linkedNodeDataFromEmbed))
+            else if (m_lineIndex >= 0 && m_lineIndex < m_nodeData.lines.Length && !string.IsNullOrEmpty(m_nodeData.lines[m_lineIndex].link) && TryGetNode(DialogAgent.Data, m_nodeData.lines[m_lineIndex].link, out NodeData linkedNodeDataFromEmbed))
             {
                 m_nodeData = linkedNodeDataFromEmbed;
                 m_lineIndex = 0;
@@ -1255,16 +1252,16 @@ namespace Yontalane.Dialog
                 AdvanceLine(null);
                 return;
             }
-            // Check if the current line is empty.
-            else if (string.IsNullOrEmpty(m_nodeData.lines[m_lineIndex].speaker) && string.IsNullOrEmpty(m_nodeData.lines[m_lineIndex].text))
-            {
-                AdvanceLine(null);
-                return;
-            }
             // Check if the current line is an exit statement.
             else if (m_nodeData.lines[m_lineIndex].exit)
             {
                 ExitDialog();
+                return;
+            }
+            // Check if the current line is empty.
+            else if (string.IsNullOrEmpty(m_nodeData.lines[m_lineIndex].speaker) && string.IsNullOrEmpty(m_nodeData.lines[m_lineIndex].text))
+            {
+                AdvanceLine(null);
                 return;
             }
             // If the current line is not an if statement, query dialog, dialog count, else if, end if, empty, exit, or set var, add the node name to the node history and call the DialogUI.Instance.Initiate method to initiate the line.

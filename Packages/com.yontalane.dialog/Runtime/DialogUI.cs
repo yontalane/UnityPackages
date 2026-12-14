@@ -62,6 +62,7 @@ namespace Yontalane.Dialog
         private bool m_writingInProgress = false;
         private Action<string> m_lineCompleteCallback = null;
         private bool m_canUseContinueHandler = true;
+        private bool m_interactionDisabledByPause = false;
         private bool m_skipButtonInteractableBeforePause = true;
         private bool m_continueButtonInteractableBeforePause = true;
         #endregion
@@ -148,11 +149,11 @@ namespace Yontalane.Dialog
         [SerializeField]
         private TMP_Text m_speakerField = null;
 
-        [Tooltip("Button for skipping text writing sequence. May be the same as the continue button.")]
+        [Tooltip("Button for skipping text writing sequence. Must be a different button from the continue button.")]
         [SerializeField]
         private Button m_skipButton = null;
 
-        [Tooltip("Button for proceeding to the next line of dialog. May be the same as the skip button.")]
+        [Tooltip("Button for proceeding to the next line of dialog. Must be a different button from the skip button.")]
         [SerializeField]
         private Button m_continueButton = null;
 
@@ -289,6 +290,11 @@ namespace Yontalane.Dialog
         /// </summary>
         private void Start()
         {
+            if (m_skipButton == m_continueButton)
+            {
+                Debug.LogWarning($"{nameof(DialogUI)} \"{name}\": the skip and continue buttons must be different buttons.", this);
+            }
+
             // Add listeners to skip and continue buttons, and hide the continue button initially
             m_skipButton.onClick.AddListener(delegate { SkipWriteOut(); });
             m_continueButton.onClick.AddListener(delegate { OnClickResponse(null); });
@@ -333,6 +339,13 @@ namespace Yontalane.Dialog
                 {
                     return;
                 }
+
+                if (value == m_interactionDisabledByPause)
+                {
+                    return;
+                }
+
+                m_interactionDisabledByPause = value;
 
                 if (value)
                 {

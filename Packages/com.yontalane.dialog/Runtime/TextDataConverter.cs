@@ -56,6 +56,10 @@ namespace Yontalane.Dialog
 
             s_lines.Clear();
             s_lines.AddRange(asset.text.Split('\n'));
+            for (int i = 0; i < s_lines.Count; i++)
+            {
+                s_lines[i] = s_lines[i].TrimEnd('\r');
+            }
 
             FixForLineJoiners(s_lines);
 
@@ -571,7 +575,7 @@ namespace Yontalane.Dialog
                 queryResponseLinks[i] = pieces[1].Trim();
 
                 // Remove the # from the link if it's there.
-                if (queryResponseLinks[i][..1] == "#")
+                if (queryResponseLinks[i].StartsWith('#'))
                 {
                     queryResponseLinks[i] = queryResponseLinks[i][1..].Trim();
                 }
@@ -671,7 +675,7 @@ namespace Yontalane.Dialog
 
             // Further split the function/parameter part by "," to separate function and parameter
             string func, param;
-            string[] init = checking[0].Split(',');
+            string[] init = checking[0].Split(',', 2);
 
             // Determine the function and parameter from the split; if there is more than one part, assign both, otherwise assign only the function and leave parameter empty.
             if (init.Length > 1)
@@ -756,7 +760,7 @@ namespace Yontalane.Dialog
         private static string FormatLink(string link)
         {
             link = link.Trim();
-            if (link[..1] == "#")
+            if (link.StartsWith('#'))
             {
                 link = link[1..];
             }

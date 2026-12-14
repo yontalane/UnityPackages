@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- DialogProcessor: a line with `exit` and no speaker or text exits instead of advancing
+- DialogProcessor: `InitiateDialogAt` clamps its line index, and does nothing for an agent with no nodes
+- DialogProcessor: a line builder on a node's last line ends the conversation instead of throwing
+- ScriptableDialogAgent: the line builder passes the line to its listeners instead of `null`
+- TextDataConverter: an empty link target (`- Yes =>`) loads as no link instead of failing the whole script
+- TextDataConverter: `IF FUNCTION:` keeps everything after the first comma as its parameter
+- TextDataConverter: scripts with CRLF line endings no longer leave `\r` in joined (`--`) lines
+- DataStorage: `ExportToText` writes `delimiterA` between a key and its value, so it round-trips with `ImportFromText`
+- DialogUI (obsolete): the skip and continue tooltips say they must be different buttons, and `Start` warns if they're the same
+- DialogUI (obsolete): pausing twice no longer leaves the skip and continue buttons disabled
+
 ## [1.0.112] - 2026.12.13
 
 ### Changed

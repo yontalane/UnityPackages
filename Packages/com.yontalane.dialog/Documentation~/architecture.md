@@ -189,7 +189,7 @@ parser reads it.
 | `SET COUNT`, `SETCOUNT` | `setDialogCount` (`=` and `:` stripped) |
 | `ADD COUNT`, `ADDCOUNT` | `addDialogCount` (same) |
 | `SET:` | `setVar`, if the rest splits on `=` into exactly two parts |
-| `IF FUNCTION:`, `IF FUNC:`, `IFF:` | Three lines: `ifFunction` as `FUNC::PARAM=RESULT`, `link`, `endIf`. The result is after the *last* `=`; the parameter is only the second comma-separated piece |
+| `IF FUNCTION:`, `IF FUNC:`, `IFF:` | Three lines: `ifFunction` as `FUNC::PARAM=RESULT`, `link`, `endIf`. The result is after the *last* `=`; the parameter is everything after the first comma |
 | `IF:` | Three lines: `ifVar` as `VAR=VALUE`, `link`, `endIf`. The condition must contain exactly one `=` |
 | `DO:`, `!:` | `callFunction` as `FUNC::PARAM`, split at the *first* comma |
 | `LINE:` | `lineBuilderFunction` |
@@ -286,8 +286,8 @@ on start, but nothing reads it.
   `COUNT` test sees 1 during the first conversation.
 - **`InitiateDialogAt(agent, node, line)`** falls back to the start node, or
   the first node, when the named node is missing or has no lines (with a
-  warning). Its index clamp is overwritten by the raw index (see
-  [Known issues](#known-issues)).
+  warning). The line index is clamped to the node's lines, and an agent
+  with no nodes does nothing.
 - **`TrySetDialogState` / `SetDialogState`** jump an *active* conversation to
   a node and line: they clamp the index and call `RunLine` immediately. They
   don't tell the UI to stop the current line or close an open query; a
@@ -319,8 +319,8 @@ decides the line's kind; later fields on that line are ignored.
 
 - **Side effects run on every line**, including if-lines and lines shown to
   the player, before the line's kind is decided.
-- **Step 12 comes before step 13**, so a line with `exit` and nothing else
-  advances instead of exiting ([Known issues](#known-issues)).
+- **The `exit` step comes before the empty-line step**, so a line with
+  `exit` and nothing else exits.
 - **A displayed line's text is never shown if the line is also an if-line
   or a query**: steps 6–9 return first.
 - **Recursion.** Every functional line calls `AdvanceLine`, which calls
@@ -474,7 +474,7 @@ scene loads. It holds script variables, `Math` results and dialog counts
 together. Lookups are linear and return the first match; `Add` doesn't check
 for an existing key (only `SetValue` does), and `ImportFromText` uses `Add`,
 so repeated keys there produce duplicates. `ImportFromJson` replaces the
-whole store. `ExportToText`'s `delimiterA` is ignored ([Known issues](#known-issues)).
+whole store. `ExportToText` writes `delimiterA` between a key and its value.
 
 **`DialogMath`** is internal extension methods on `string`, called only by
 the processor's built-in functions.
@@ -535,7 +535,9 @@ Where the existing implementations differ, from reading them:
 `Yontalane.Dialog.DialogUI` is the original UGUI implementation (about 1,200
 lines), marked `[Obsolete]` since its move to Dialog UGUI, and kept so
 existing scenes work. Fix bugs in both or neither, and add features only to
-Dialog UGUI. It's the only reason Dialog needs Core and most of the reason it
+Dialog UGUI. Its skip and continue buttons must be different buttons (`Start`
+warns if they're the same), and pausing it twice keeps the buttons' original
+`interactable` values. It's the only reason Dialog needs Core and most of the reason it
 needs uGUI and TextMeshPro; removing it would leave the two public types that
 name `Image` and `TMP_Text` (see [At a glance](#at-a-glance)).
 
@@ -564,37 +566,15 @@ temporary editor script; the rest are from reading the code.
   returns the *caller's* `start` on later conversions of the same asset
   ([The cache](#the-cache)), so a second agent sharing the script, or
   reloading it, loses the `==>` start again.
-- **`EXIT` and `exit: true` don't exit** (*probed*). A line with `exit` and
-  no speaker or text is caught by `RunLine`'s "empty line" step before the
-  `exit` step, so it advances to the next line. `exit` only works on a line
-  that also has a speaker or text, whose text then isn't shown.
 - **Speaker names that start with a keyword are misread** (*probed*), because
   the text format tests keywords first: `Countess: …` and `???: …` are
   dropped (as a malformed `COUNT` and query), `Do: …` becomes a function call
   and `Line: …` a line builder. **A response containing a colon**
   (`- Note: yes => X`) becomes a spoken line.
-- **An empty link target throws** (*probed*). `FormatLink` and the query
-  parser take `[..1]` of the target, so `- Yes =>`, `COUNT > 3 =>` or a query
-  response with nothing after `=>` throws `ArgumentOutOfRangeException` and
-  the whole script fails to load.
-- **`IF FUNCTION:` truncates its parameter at a second comma** (*probed*):
-  `F, a, b = true` calls `F` with `a`, while `DO: G, a, b` passes `a, b`.
 - **An `ifDialogCount` operator other than `<`, `>` or `=` jumps
   unconditionally** (*probed*). `COUNT >= 3 => X` stores `>=3`, which doesn't
   parse, so the if-line is treated as empty and the link line after it always
   runs.
-- **`InitiateDialogAt` doesn't clamp the line index** (*probed*). It computes
-  a clamped index, then overwrites it with the raw `lineIndex`, so an index
-  past the end, or negative, ends the conversation at once. With an agent
-  whose data has no nodes, it throws `NullReferenceException` before its null
-  check.
-- **A line builder on a node's last line throws** (*probed*). After the built
-  line completes, `AdvanceLine` reads `lines[m_lineIndex]` one past the end:
-  `IndexOutOfRangeException`.
-- **`ScriptableDialogAgent`'s line builder gets `null`** (*probed*).
-  `GetLineDataBuilderResult` sets its `lineData` parameter to `null` before
-  invoking the event, so listeners can't build anything (and throw if they
-  try).
 - **`KillDialog` with no conversation running repeats the last exit**
   (*probed*). `ExitDialog` never clears the stored exit callback, so it
   closes the UI again and invokes the exit events and the previous
@@ -607,14 +587,9 @@ temporary editor script; the rest are from reading the code.
   GameObject is also in the processor's `Responders` list:
   `DialogProcessor.GetInlineImageInfo` asks only that list. A
   `ScriptableDialogAgent`'s can't be listed, so its are never used.
-- **`DataStorage.ExportToText` ignores `delimiterA`** (*probed*): it always
-  writes `=`, so `ImportFromText` with the same custom delimiter can't read
-  it back.
 - **`DialogMath` depends on the system culture.** On a system with a decimal
   comma, `float.TryParse("1.5")` doesn't read `1.5` (with the default number
   style it's typically `15`), and stored results are written with a comma.
-- **`--` continuation keeps `\r`** (*probed*). With CRLF line endings, the
-  `\r` that ended the previous line stays inside the joined text.
 
 ## Verifying a change
 
