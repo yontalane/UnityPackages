@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- DialogProcessor: a dialog that ends while its query is open, for example through `KillDialog`, cancels that query, so Query doesn't refuse every query after it
+
 ## [1.0.111] - 2026.07.10
 
 ### Changed

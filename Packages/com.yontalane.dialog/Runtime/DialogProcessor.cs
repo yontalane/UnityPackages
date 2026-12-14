@@ -83,6 +83,7 @@ namespace Yontalane.Dialog
         private bool m_isActive = false;
         private NodeData m_nodeData = null;
         private int m_lineIndex = 0;
+        private bool m_isQueryOpen = false;
         private readonly List<string> m_nodeHistory = new();
         private UnityAction m_exitDialogCode = null;
         private readonly List<IDialogResponder> m_responders = new();
@@ -944,6 +945,14 @@ namespace Yontalane.Dialog
 
                 // Initialize the query UI with the description and responses, and set the OnQueryResponse callback
                 string description = !string.IsNullOrEmpty(queryData.description) ? queryData.description : string.Empty;
+                // A query this processor left open (a dialog restarted without exiting) gives way to the new one.
+                if (m_isQueryOpen)
+                {
+                    Query.QueryProcessor.Cancel();
+                }
+
+                // QueryProcessor refuses a query while another is open, so only a query it accepts is this dialog's to cancel.
+                m_isQueryOpen = !Query.QueryProcessor.IsOpen;
                 Query.QueryProcessor.InitiateWithDescription(ReplaceInlineText(queryData.text), ReplaceInlineText(description), responses, queryData.initialSelection, OnQueryResponse);
                 return true;
             }
@@ -957,6 +966,8 @@ namespace Yontalane.Dialog
         /// <param name="response">The selected response text.</param>
         private void OnQueryResponse(string response)
         {
+            m_isQueryOpen = false;
+
             if (m_nodeData == null || m_nodeData.lines == null || m_lineIndex < 0 || m_lineIndex >= m_nodeData.lines.Length)
             {
                 Debug.LogWarning($"Can't get line index {m_lineIndex} when nodeData.lines = {(m_nodeData is { lines: not null } ? m_nodeData.lines.Length : "null")}.");
@@ -1078,6 +1089,13 @@ namespace Yontalane.Dialog
         /// </summary>
         private void ExitDialog()
         {
+            // A dialog that ends while its query is open (KillDialog) cancels the query, so it doesn't block the next one.
+            if (m_isQueryOpen)
+            {
+                m_isQueryOpen = false;
+                Query.QueryProcessor.Cancel();
+            }
+
             DialogAgent = null;
             m_nodeData = null;
             m_lineIndex = 0;

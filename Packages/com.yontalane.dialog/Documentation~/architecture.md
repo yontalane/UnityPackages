@@ -427,7 +427,19 @@ Two responses with the same text can't be told apart, and a response whose
 keywords resolve differently by the time it's answered matches nothing, so
 the conversation stalls. Query runs the callback synchronously, so a
 response that leads straight to another query opens it from inside the first
-query's callback.
+query's callback (Query closes a query before its callback, so the next one
+isn't refused).
+
+Query refuses a query while another is open, so `m_isQueryOpen` records
+whether Query accepted this processor's query (`IsOpen` was false just
+before the call). `OnQueryResponse` clears it. `ExitDialog` calls
+`QueryProcessor.Cancel()` while it's set, so a conversation killed mid-query
+doesn't leave Query refusing every later query; `CheckQuery` does the same
+for a query a restarted conversation left open. Cancel ends the query in
+Query only: the query's window stays on screen if the UI doesn't close it,
+and an answer from it is ignored. A query line reached while someone else's
+query is open is refused, and the conversation waits on a query that never
+opened.
 
 ### Pausing
 
@@ -440,7 +452,8 @@ the UI's job. Being static, the pause survives scene loads.
 
 ### Exiting
 
-`ExitDialog` (also `KillDialog`) clears the agent and node, closes the UI,
+`ExitDialog` (also `KillDialog`) cancels its open query, if any
+([Queries](#queries)), clears the agent and node, closes the UI,
 then invokes the `Exit Dialog` UnityEvent, the `OnExitDialog` delegate and the
 caller's callback, in that order. `IsActive` stays true for 0.15 s of
 real time afterward: a coroutine, started only when the processor's
