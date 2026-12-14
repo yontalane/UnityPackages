@@ -284,7 +284,7 @@ namespace Yontalane.Query
                 return;
             }
 
-            OnClickResponse(response.GetComponentInChildren<TMP_Text>().text);
+            OnClickResponse(m_responsesText[int.Parse(response.name)]);
         }
 
         private static AudioSource ClickAudioSource

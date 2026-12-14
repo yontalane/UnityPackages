@@ -163,6 +163,9 @@ features only to Query UGUI.
 - **Highlighting** the initial selection runs twice: immediately, and again
   after `BUTTON_HIGHLIGHT_DELAY` (0.25 s), because an Animator that
   deactivates the buttons can clear the first one.
+- **`OnClickResponse(Button)`** reports `m_responsesText[index]`, the index
+  read from the button's name like `OnSelectResponse`, not the button's label,
+  which a prefab may change.
 - **`OnClickResponse`** is ignored unless `m_isOn`; it plays the click sound
   (an `AudioSource` parented to `Camera.main`, so a MainCamera must exist),
   closes, then invokes the callback.

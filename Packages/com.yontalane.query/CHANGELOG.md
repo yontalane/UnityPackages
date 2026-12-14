@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- QueryUI (obsolete): a clicked response reports its response text, not its button's label
 - Declared the uGUI package (which includes TextMeshPro) as a dependency, which the obsolete QueryUI needs
 - Removed the unused Input System reference and dependency
 - QueryProcessor: `On Query End` fires before the query's callback, so a callback that opens another query sees that query's `On Query Start` after it
