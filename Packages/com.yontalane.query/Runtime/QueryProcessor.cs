@@ -51,8 +51,9 @@ namespace Yontalane.Query
                 chosenResponse = data.chosenResponse,
             };
             
-            m_callback?.Invoke(output);
+            // End before the callback: the callback may open the next query, whose Start must follow this End.
             m_onQueryEnd?.Invoke(output);
+            m_callback?.Invoke(output);
         }
 
         public void SelectCallback(QueryEventData data)

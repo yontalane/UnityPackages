@@ -63,8 +63,9 @@ treat every public member as API. Repeat the search for a type's uses across
    response, it calls back into the processor (through delegates the
    processor passed to `Initialize`), not to the caller.
 4. `QueryProcessor.Callback` or `SelectCallback` rebuilds the event data with
-   the active `Id`, invokes the caller's callback, then raises the matching
-   Inspector event.
+   the active `Id` and raises the matching Inspector event and the caller's
+   callback (`Callback` raises its event first, `SelectCallback` its callback
+   first).
 
 The processor never shows or hides anything and never learns that a query
 is over except through the `Callback` its UI calls.
@@ -90,10 +91,10 @@ is over except through the `Callback` its UI calls.
   them. Both copy the event data and overwrite `queryId` with `Id`: a UI's
   own value for it is ignored.
 - **Event order.** `Initiate` calls `ui.Initialize` first, then raises
-  `On Query Start` (with an empty `chosenResponse`). `Callback` invokes the
-  caller's callback first, then `On Query End`. If the callback starts the
-  next query (Dialog does when a response leads to another query line), the
-  new query's `On Query Start` fires before the old one's `On Query End`.
+  `On Query Start` (with an empty `chosenResponse`). `Callback` raises
+  `On Query End` first, then invokes the caller's callback, so a callback
+  that starts the next query (Dialog does when a response leads to another
+  query line) fires the new `On Query Start` after the old `On Query End`.
 - **No processor or no UI** logs "not properly set up" and returns, without
   calling the callback. The `Action<string>` overloads skip storing their
   callback when there's no processor, then fall into the same check.
