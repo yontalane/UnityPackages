@@ -268,10 +268,13 @@ namespace Yontalane.Query
                 description = m_description != null ? m_description.text : string.Empty,
                 responses = m_responsesText,
                 chosenResponse = m_responsesText[int.Parse(response.name)],
+                chosenIndex = int.Parse(response.name),
             });
         }
 
-        public void OnClickResponse(string response)
+        public void OnClickResponse(string response) => OnClickResponse(response, Array.IndexOf(m_responsesText, response));
+
+        private void OnClickResponse(string response, int index)
         {
             if (!m_isOn)
             {
@@ -290,6 +293,7 @@ namespace Yontalane.Query
                 description = m_description != null ? m_description.text : string.Empty,
                 responses = m_responsesText,
                 chosenResponse = response,
+                chosenIndex = index,
             });
         }
 
@@ -300,7 +304,8 @@ namespace Yontalane.Query
                 return;
             }
 
-            OnClickResponse(m_responsesText[int.Parse(response.name)]);
+            int index = int.Parse(response.name);
+            OnClickResponse(m_responsesText[index], index);
         }
 
         private static AudioSource ClickAudioSource

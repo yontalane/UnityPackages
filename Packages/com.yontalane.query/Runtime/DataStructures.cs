@@ -28,6 +28,12 @@ namespace Yontalane.Query
         public string chosenResponse;
 
         /// <summary>
+        /// The chosen response's index in <see cref="responses"/>, or -1 if there is none (for example, a canceled query).
+        /// Unlike the text, it tells apart two responses with the same text.
+        /// </summary>
+        public int chosenIndex;
+
+        /// <summary>
         /// The query's unique ID.
         /// </summary>
         public string queryId;

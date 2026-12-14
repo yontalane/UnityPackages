@@ -1,6 +1,6 @@
 {
   "name": "com.yontalane.query",
-  "version": "1.0.22",
+  "version": "1.0.23",
   "displayName": "Query",
   "description": "A dialog input box.",
   "unity": "6000.0",
@@ -8,7 +8,7 @@
   "documentationUrl": "https://github.com/yontalane/UnityPackages/blob/main/Packages/com.yontalane.query/Documentation~/index.md",
   "dependencies": {
     "com.unity.ugui": "2.0.0",
-    "com.yontalane.core": "1.0.44"
+    "com.yontalane.core": "1.0.49"
   },
   "keywords": [
     "dialog",

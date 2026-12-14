@@ -23,7 +23,7 @@ For a simple confirm/cancel or single-button "OK" prompt, use `QueryProcessor.Al
 
 `QueryProcessor` also exposes three events in the Inspector (each receives a `QueryEventData`), so a scene can react without code:
 
-* **On Query Start**: Raised when a query opens, after the UI has been initialized. `chosenResponse` is empty.
+* **On Query Start**: Raised when a query opens, after the UI has been initialized. `chosenResponse` is empty and `chosenIndex` is `-1`.
 * **On Query Change Selection**: Raised when the highlighted response changes but hasn't yet been chosen, right after the query's `selectCallback`.
 * **On Query End**: Raised when the player chooses a response, before the query's `callback`, or when the query is canceled, with an empty `chosenResponse`. If that callback opens another query, its On Query Start follows this event.
 
@@ -33,7 +33,7 @@ Only one query can be open at a time: starting a second before the first is answ
 
 Implement this interface on the component that actually displays a query's UI on-screen:
 
-* `void` **Initialize(string text, string description, string[] responses, int initialSelection, Action&lt;QueryEventData&gt; callback, Action&lt;QueryEventData&gt; selectCallback)**: Called by `QueryProcessor` to build and show the query UI. Invoke `callback` once the player chooses a response, and, optionally, `selectCallback` whenever the highlighted response changes but hasn't yet been chosen.
+* `void` **Initialize(string text, string description, string[] responses, int initialSelection, Action&lt;QueryEventData&gt; callback, Action&lt;QueryEventData&gt; selectCallback)**: Called by `QueryProcessor` to build and show the query UI. Invoke `callback` once the player chooses a response, with its text in `chosenResponse` and its index in `chosenIndex`, and, optionally, `selectCallback` whenever the highlighted response changes but hasn't yet been chosen. A UI that doesn't set `chosenIndex` still works: `QueryProcessor` then reports the first response with the chosen text.
 
 ### QueryEventData
 
@@ -43,6 +43,7 @@ The data passed to a query's callbacks:
 * string **description**: The query's description text, if any.
 * string[] **responses**: All of the response options that were offered.
 * string **chosenResponse**: The text of the response that was chosen (or, for `selectCallback`, the one currently highlighted).
+* int **chosenIndex**: The chosen (or highlighted) response's index in `responses`, or `-1` when there is none, as in On Query Start and a canceled query's On Query End. Use it rather than the text to tell apart two responses with the same text.
 * string **queryId**: The query's unique ID.
 
 ### ShowType

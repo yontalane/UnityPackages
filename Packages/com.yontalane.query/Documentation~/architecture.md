@@ -18,7 +18,7 @@ its state in one slot, so it can hold only one query at a time.
 
 | | |
 |---|---|
-| Package | `com.yontalane.query`; declares `com.unity.ugui` 2.0.0 and `com.yontalane.core` 1.0.44 |
+| Package | `com.yontalane.query`; declares `com.unity.ugui` 2.0.0 and `com.yontalane.core` 1.0.49 (the first whose `SelectableListener` reports pointer hover) |
 | Runtime assembly | `Yontalane.Query.Runtime` (`Runtime/`), namespace `Yontalane.Query`, references Core's runtime assembly and TextMeshPro, all platforms. There is no Editor assembly |
 | Unity | 6000.0 or later |
 
@@ -37,8 +37,8 @@ keep these compiling and behaving:
 
 | Query type | Used by |
 |---|---|
-| `QueryProcessor.InitiateWithDescription(text, description, responses, initialSelection, Action<string>)` | Dialog (`DialogProcessor.CheckQuery`): the one call site outside the UI packages. It matches the chosen text back to a response, so the string callback must receive `chosenResponse` exactly as passed in |
-| `IQueryUI`, `QueryEventData` | Query UGUI (`Yontalane.QueryUGUI.QueryUI`) and Dialog UI Toolkit (`Yontalane.DialogUIElements`' `QueryUI`) implement them |
+| `QueryProcessor.InitiateWithDescription(id, text, description, responses, initialSelection, Action<QueryEventData>)` | Dialog (`DialogProcessor.CheckQuery`): the one call site outside the UI packages. It follows the link of the response at `chosenIndex`, so the index must match the `responses` it passed in |
+| `IQueryUI`, `QueryEventData` | Query UGUI (`Yontalane.QueryUGUI.QueryUI`) and Dialog UI Toolkit (`Yontalane.DialogUIElements`' `QueryUI`) implement them; both fill `chosenIndex` (from 1.0.23) |
 | `ShowType`, `QueryUIHandler` | Query UGUI (the `OnQueryUILoaded` static) |
 | `QueryProcessor` | both packages' `QueryDemo` samples |
 
@@ -95,7 +95,15 @@ is over except through the `Callback` its UI calls, or a `Cancel` call.
 - **`Callback` and `SelectCallback` are public** because they are what the
   processor hands to the UI as delegates, not because callers should invoke
   them. Both copy the event data and overwrite `queryId` with `Id`: a UI's
-  own value for it is ignored.
+  own value for it is ignored. Both also pass `chosenIndex` through
+  `ResolveIndex`, below.
+- **`ResolveIndex`** keeps a UI's `chosenIndex` when it names a response
+  whose text is `chosenResponse`. Otherwise it uses the first response with
+  that text, which is what a UI written before 1.0.23 gets, since it leaves
+  the index at the struct default, 0. If no response has that text (a
+  button label that differs from its response, UI Elements' cancel), an
+  index in range is kept and anything else becomes -1. The empty
+  `m_openQuery` that `On Query Start` and `Cancel` report has -1.
 - **Event order.** `Initiate` calls `ui.Initialize` first, then raises
   `On Query Start` (with an empty `chosenResponse`). `Callback` closes the
   query, raises `On Query End`, then invokes the caller's callback, so a callback
@@ -107,13 +115,13 @@ is over except through the `Callback` its UI calls, or a `Cancel` call.
   has one, otherwise the one on the processor's own object. A `Query UI`
   object with no `IQueryUI` falls back silently to the attached one.
 - **`Alert`** is `Initiate` with `[confirmText, cancelText]`, or just
-  `[confirmText]` when `cancelText` is empty. The callback receives the
-  label text, not an index, so a caller tells confirm from cancel by
-  comparing strings.
-- **Responses are identified by text, not index.** `QueryEventData` carries
-  `chosenResponse` and the full `responses` array but no index. Two responses
-  with the same text are indistinguishable, and Dialog's matching takes the
-  first.
+  `[confirmText]` when `cancelText` is empty. Its callbacks are all
+  `Action<string>` and receive the label text, so a caller tells confirm
+  from cancel by comparing strings, and `On Query End` is the only place an
+  alert's `chosenIndex` shows.
+- **Responses are identified by index** (`chosenIndex`, from 1.0.23), so two
+  responses with the same text stay apart. The string-callback overloads
+  pass only the text, so for them they don't.
 
 ## The UI contract
 
@@ -123,8 +131,9 @@ is over except through the `Callback` its UI calls, or a `Cancel` call.
 initialSelection, callback, selectCallback)`. What an implementation must do:
 
 - Show the query, and call `callback` once with the chosen response in
-  `chosenResponse`. Fill in `prompt`, `description`, `responses` and
-  `chosenResponse`; the processor adds `queryId`.
+  `chosenResponse`. Fill in `prompt`, `description`, `responses`,
+  `chosenResponse` and `chosenIndex` (the response's index in `responses`);
+  the processor adds `queryId` and checks the index (`ResolveIndex`).
 - Call `selectCallback` when the highlighted response changes. The processor
   always passes one.
 - Close itself. Nothing in the processor hides the UI. A UI, or its caller,
@@ -177,6 +186,9 @@ features only to Query UGUI.
 - **`OnClickResponse(Button)`** reports `m_responsesText[index]`, the index
   read from the button's name like `OnSelectResponse`, not the button's label,
   which a prefab may change.
+- **`chosenIndex`** comes from the button's name, like the text, for both
+  select and click. The public `OnClickResponse(string)` has only text, so it
+  passes the first response with that text.
 - **`OnClickResponse`** is ignored unless `m_isOn`; it plays the click sound
   (an `AudioSource` parented to `Camera.main`, so a MainCamera must exist),
   closes, then invokes the callback.

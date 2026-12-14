@@ -86,6 +86,7 @@ namespace Yontalane.Query
                 description = data.description,
                 responses = data.responses,
                 chosenResponse = data.chosenResponse,
+                chosenIndex = ResolveIndex(data),
             };
 
             // Close before the callback, which may open the next query.
@@ -110,10 +111,38 @@ namespace Yontalane.Query
                 description = data.description,
                 responses = data.responses,
                 chosenResponse = data.chosenResponse,
+                chosenIndex = ResolveIndex(data),
             };
             
             m_selectCallback?.Invoke(output);
             m_onQueryChangeSelection?.Invoke(output);
+        }
+
+        /// <summary>
+        /// The chosen response's index. A UI that fills in chosenIndex is trusted when the index names a response with the chosen text;
+        /// otherwise, as for a UI written before the field existed, which leaves it 0, the index is the first response with that text.
+        /// If no response has that text, an index in range is kept, and anything else is -1.
+        /// </summary>
+        private static int ResolveIndex(QueryEventData data)
+        {
+            if (data.responses == null)
+            {
+                return -1;
+            }
+
+            bool inRange = data.chosenIndex >= 0 && data.chosenIndex < data.responses.Length;
+            if (inRange && data.responses[data.chosenIndex] == data.chosenResponse)
+            {
+                return data.chosenIndex;
+            }
+
+            int textIndex = Array.IndexOf(data.responses, data.chosenResponse);
+            if (textIndex >= 0)
+            {
+                return textIndex;
+            }
+
+            return inRange ? data.chosenIndex : -1;
         }
 
         private static Action<QueryEventData> ConvertCallback(Action<string> callback) => callback == null ? null : eventData => callback(eventData.chosenResponse);
@@ -177,6 +206,7 @@ namespace Yontalane.Query
                 description = description,
                 responses = responses,
                 chosenResponse = string.Empty,
+                chosenIndex = -1,
             };
             processor.m_isOpen = true;
             ui.Initialize(text, description, responses, initialSelection, processor.Callback, processor.SelectCallback);
