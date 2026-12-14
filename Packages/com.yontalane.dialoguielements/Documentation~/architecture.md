@@ -408,11 +408,11 @@ UI Elements' `Query` ([Overlays](../../com.yontalane.uielements/Documentation~/a
 - **`DelayedFocus`** waits for the end of the frame because the element must
   be in a panel for focus to take effect.
 - **`ConvertCallback`** builds a `QueryEventData` (`chosenResponse` from the
-  element's chosen text, the stored prompt and description, all responses,
-  the id) and **calls the callback first**, then unsubscribes from the
-  element's `OnChangeSelectedButton` and clears `IsActive`. There is no index:
-  `QueryEventData` has none, and the element's `chosenResponseIndex` is
-  dropped.
+  element's chosen text, `chosenIndex` from its `chosenResponseIndex`, the
+  stored prompt and description, all responses, the id) and **calls the
+  callback first**, then unsubscribes from the element's
+  `OnChangeSelectedButton` and clears `IsActive`. The element's cancel
+  arrives as index -1 with `Query.CANCEL` as the text.
 - **Chained queries break because of that order.** When the callback starts
   another query (Dialog does, when a response leads to a query line, if
   dialog isn't paused), the nested `Initialize` runs inside the callback and
@@ -421,8 +421,9 @@ UI Elements' `Query` ([Overlays](../../com.yontalane.uielements/Documentation~/a
   `IsActive` false. The new query never reports selection changes (the
   handler returns early while inactive), and the first element's handler is
   never removed ([Known issues](#known-issues)).
-- **`OnChangeSelectedButton`** reports `chosenResponse` as the button's
-  `.text`, which works because the element's default buttons are
+- **`OnChangeSelectedButton`** reports `chosenIndex` as the button's place
+  in the element's `ResponseButtons`, and `chosenResponse` as its `.text`,
+  which works because the element's default buttons are
   `SelectableButton`s. An override that returned an `IconButton` would
   report an empty string (UI Elements,
   [Controls](../../com.yontalane.uielements/Documentation~/architecture.md#controls)).
@@ -496,9 +497,7 @@ code.
   the same flaw. The UI Elements doc lists it.
 - **`DialogPane.OnHighlightContinue` is static**, unlike every other
   instance-level event; nothing in the package uses it.
-- **`QueryUI` ignores `initialSelection`**, and `QueryEventData` has no
-  response index field, so `QueryUI` drops the element's
-  `chosenResponseIndex`.
+- **`QueryUI` ignores `initialSelection`.**
 - **A query opened from inside `QueryUI`'s callback loses its selection
   reports** and leaves the first element subscribed (see The query side).
 - **Focus goes to the first `UIDocument` in the scene**, not the pane's own.

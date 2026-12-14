@@ -1,6 +1,6 @@
 {
   "name": "com.yontalane.dialoguielements",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "displayName": "Dialog UI Toolkit",
   "description": "A dialog system.",
   "unity": "6000.0",
@@ -10,7 +10,7 @@
     "com.unity.ugui": "2.0.0",
     "com.yontalane.core": "1.0.40",
     "com.yontalane.dialog": "1.0.110",
-    "com.yontalane.query": "1.0.19",
+    "com.yontalane.query": "1.0.23",
     "com.yontalane.uielements": "1.0.40"
   },
   "keywords": [

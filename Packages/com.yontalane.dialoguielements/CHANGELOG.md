@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.13] - 2026.12.13
+
+### Added
+
+- QueryUI: fills the chosen and highlighted response's index (`QueryEventData.chosenIndex`, Query 1.0.23), so Dialog tells apart responses with the same text
+
+### Changed
+
+- Requires Query 1.0.23
+
 ## [1.0.12] - 2026.07.10
 
 ### Changed

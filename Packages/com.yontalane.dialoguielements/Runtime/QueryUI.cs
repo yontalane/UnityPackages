@@ -197,6 +197,7 @@ namespace Yontalane.DialogUIElements
             m_callback?.Invoke(new()
             {
                 chosenResponse = queryEvent.chosenResponseText,
+                chosenIndex = queryEvent.chosenResponseIndex,
                 description = m_description,
                 prompt = m_prompt,
                 responses = queryEvent.allResponses,
@@ -227,6 +228,7 @@ namespace Yontalane.DialogUIElements
             m_selectCallback?.Invoke(new()
             {
                 chosenResponse = button.text,
+                chosenIndex = Query.ResponseButtons.IndexOf(button),
                 description = m_description,
                 prompt = m_prompt,
                 responses = Query.Responses,
