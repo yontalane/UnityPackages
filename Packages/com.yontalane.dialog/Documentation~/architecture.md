@@ -348,7 +348,7 @@ Then `RunLine`.
 - **A line's own `link` is followed whenever it advances**, which is why an
   if-line with a `link` (JSON) jumps when true, and why a displayed line's
   `link` applies after it's shown unless a response's link is passed.
-- `AdvanceLine` reads the current line without a bounds check.
+- `AdvanceLine` checks the line index before reading the current line's link, so a line builder on a node's last line advances past the end and `RunLine` exits.
 
 ### Conditionals
 

@@ -54,7 +54,7 @@ LineData contains the following data for displaying dialog:
 
 LineData is sometimes purely functional, almost acting as lines of code. Functional LineData won't use `speaker` or `text`, but instead will make use of the following:
 
-* string **ifDialogCount**: If you have spoken to this DialogAgent *x* times. The value of this string takes the format [operator][number], e.g. `>2`.
+* string **ifDialogCount**: If you have spoken to this DialogAgent *x* times. The value of this string takes the format [operator][number], e.g. `>2`. The operators are `<`, `<=`, `>`, `>=`, `=` (or `==`) and `!=`. A value that can't be read is a false test, with a warning in the Console.
 * string **setDialogCount**: Assigns a new value to this DialogAgent's dialog count, e.g. `3`.
 * string **addDialogCount**: Adds to this DialogAgent's dialog count, e.g. `1` or `-1`.
 * string **ifFunction**: Send a query to all your IDialogResponder objects. Takes the format [query name]::[parameter]=[desired result], e.g. `Possesses::Apple=true`.
@@ -79,7 +79,7 @@ public bool DialogFunction(string call, string parameter, out string result)
 ```
 
 * string **ifVar**: Check whether the DialogProcessor has set a particular variable. [variable name]=[desired result], e.g. `joinedTheTeam=true`.
-* bool **elseIf**: Setting this to true makes a LineData object act purely as an "else if" line in code, ignoring all other LineData fields. Must follow an `if` LineData object.
+* bool **elseIf**: Setting this to true makes a LineData object act purely as an "else" line in code, ignoring all other LineData fields: it holds no condition of its own. When the `if` line before it was true, the dialog skips from this line to the next `elseIf` or `endIf`; when it was false, the dialog continues from the line after this one. For an "else if", follow it with another `if` LineData object. Ifs can't be nested: a false `if` skips ahead to the first `elseIf` or `endIf` after it, whichever `if` that belongs to.
 * bool **endIf**: Setting this to true makes a LineData object act purely as an "end if" line in code, ignoring all other LineData fields. Must follow an `if` or `elseIf` LineData object.
 * bool **exit**: Setting this to true exits the dialog as soon as this line is reached. Other LineData fields are ignored.
 * VarData **setVar**: VarData contains a **key** string and a **value** string. Have the DialogProcessor store a value.
@@ -89,7 +89,7 @@ public bool DialogFunction(string call, string parameter, out string result)
   * The example above also supports the notation `Math::AppleCount+=3`. All operators are accepted.
   * `callFunction` also recognizes one function built into the DialogProcessor itself: `DisableDialog`, which disables the current DialogAgent (sets its `enabled` to `false`).
 
-* string **lineBuilderFunction**: Calls a function in your IDialogResponder objects. The IDialogResponder can build and return new LineData, thus changing the script on the fly.
+* string **lineBuilderFunction**: Calls a function in your IDialogResponder objects. The IDialogResponder can build and return new LineData, thus changing the script on the fly. The built line replaces **the line after this one**: that line's own text and fields are skipped (though its `link` still applies). If no responder builds a line, the line after this one runs as written.
 
 The demo scene embedded in this package includes dialog data that shows all of this functionality in action.
 
@@ -196,16 +196,27 @@ A few additional pieces of Simple Text Format syntax aren't shown in the example
 * `ADD COUNT: value` (or `ADDCOUNT: value`) is equivalent to `addDialogCount`.
 * `IF FUNCTION:` can also be written as `IF FUNC:` or `IFF:`.
 * `DO:` can also be written as `!:`.
-* `LINE: function name` sets the `lineBuilderFunction` of the line that follows it.
+* `LINE: function name` sets the `lineBuilderFunction`. The line that follows it is replaced by the built line, or runs as written if nothing builds one.
+* `EXIT` on a line by itself ends the dialog there.
+* `COUNT` accepts the same operators as `ifDialogCount`: `COUNT >= 3 => NODE`.
+* A query is written `?: TEXT && RESPONSE => NODE && RESPONSE => NODE`; the colon is optional when the line has `&&`. Inside square brackets before the text, `[Initial Selection = 1]` chooses the response highlighted first, and `[Initial Selection = ?]` chooses one at random, e.g. `?: [Initial Selection = ?] Just leave? && Yes => Done && No => Mind`. `||` after the text adds a description.
 * `==> NODE` sets the starting node. A start node given to the DialogAgent (its Text Data Start) overrides it.
 * Keywords are recognized by their full form, so most speaker names that begin like a keyword are read as speakers: `COUNT` needs a comparison operator after it (`Countess: Hi` is a spoken line), a `?` query needs `&&` (`???: Who's there?` is a spoken line), and a response may contain a colon (`- Note: yes => Next`). Keywords that are a word and a colon (`DO:`, `LINE:`, `SET:`, `IF:`, `IFF:`, `?:`, and so on) are always keywords; to use one as a speaker name, start the line with a backslash: `\Do [Portrait = Do]: Re mi fa.`
 * A line that can't be read (a keyword line that isn't in its form, a response with no line before it, a line before the first node, or a line with no colon) is skipped with a warning in the Console naming the script and line number.
+
+## Starting and Reading Dialog State
+
+Call `InitiateDialog` on a DialogAgent to start at its starting node. To start somewhere else, call `InitiateDialogAt(nodeName, lineIndex)` (or `InitiateDialogAt(speaker, nodeName, lineIndex)`), optionally with an exit callback. If the node isn't found, it starts at the starting node instead, and a line index past the node's last line starts at the last line.
+
+While dialog is running, `DialogProcessor.TryGetDialogState(out state)` reports the current node name, its `NodeData` and the line index, which you can store for a save game. By default it reports the most recent line that has text; pass `false` to get the current line even if it's purely functional. `DialogProcessor.TrySetDialogState(nodeName, lineIndex)` (also `SetDialogState`, and overloads taking a line index alone, a `NodeData` or a state) jumps the running dialog there and runs that line. They do nothing when no dialog is active. They don't close a line or query the UI is showing, so call them between lines.
 
 ## Data Storage
 
 Dialog variables from `ifVar`, `setVar`, and `ifDialogCount` are stored behind the scenes by the DataStorage static class. These variables are universal; this means that if you `setVar` in one DialogAgent's dialog, and then check `ifVar` on the same variable name in another DialogAgent's dialog, you will get the result set in the initial script.
 
-If you want to save and load the dialog state, use `DataStorage.ExportToJson()` and `DataStorage.ImportFromJson(string json)`.
+Every DataStorage variable is also a keyword: `<<name>>` in dialog text prints the variable's value, so a `setVar` of `gold` to `5` lets a line say `You have <<gold>> gold.`
+
+If you want to save and load the dialog state, use `DataStorage.ExportToJson()` and `DataStorage.ImportFromJson(string json)`. For a plain-text save, `DataStorage.ExportToText()` and `DataStorage.ImportFromText(string text)` write and read `key=value` pairs separated by commas; both take optional delimiters (`ExportToText(":", ";")`). A key or value containing a delimiter won't round-trip, and importing replaces the current storage.
 
 Numbers in `Math` and `Compare` calls, and the values they store, always use a period as the decimal separator, whatever the system's language.
 
