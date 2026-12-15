@@ -141,10 +141,11 @@ script by GUID) before changing a public member.
 
 **Answering**
 
-- **The chosen response is the button's label**, not the string it was
-  built from: `OnClickResponse(Button)` reads the button's first `TMP_Text`
-  child and passes that text on. On the default path they're the same
-  string ([Known issues](#known-issues)).
+- **The chosen response is the string the button was built from**, not its
+  label: `OnClickResponse(Button)` takes the index from the button's name and
+  reports `m_responsesText[index]`, as `OnSelectResponse` does. An
+  `OnOverrideChoiceInstantiation` that relabels its button, or builds one
+  with no `TMP_Text`, changes nothing the processor sees.
 - **`OnClickResponse(string)` is public**, so a scene can answer the open
   query with any string, including one that isn't a response. Having no
   button, it reports the first response with that text as `chosenIndex`
@@ -164,14 +165,6 @@ script by GUID) before changing a public member.
 Found while writing this document and not yet fixed, all from reading the
 code. Remove an entry in the release that fixes it.
 
-- **A button whose label differs from its response reports the label.**
-  `OnClickResponse(Button)` passes `GetComponentInChildren<TMP_Text>().text`
-  rather than `m_responsesText[index]`, so an `OnOverrideChoiceInstantiation`
-  that changes the label text (which its own documentation invites) hands
-  the processor a string that isn't a response. `chosenIndex` is still
-  right (the processor keeps an in-range index whose text matches no
-  response), so Dialog follows the right link, but a string callback gets
-  the label. A button with no `TMP_Text` child throws on click. `OnSelectResponse` already uses the index.
 - **The delayed highlight outlives its query.** `DelayedHighlight` isn't
   stopped by `Close` or by the next `Initialize`. A query answered within
   0.25 s (pressing Submit on the initial selection) gets its button

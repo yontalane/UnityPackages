@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+* A clicked response reports its response text, not its button's label, so a string callback gets a real response even when `OnOverrideChoiceInstantiation` relabels the button; a button with no `TMP_Text` no longer throws on click
+
 ## [1.0.7] - 2026.12.13
 
 ### Added

@@ -27,6 +27,6 @@ Hovering a response button with the pointer selects it, just as keyboard or cont
 
 ### Customizing response buttons
 
-Subscribe to the static delegate `QueryUI.OnOverrideChoiceInstantiation` to take full control over how each response `Button` is instantiated — for example, to use a custom prefab per response or a pooling scheme. It receives a `ChoiceInstantiationData` struct describing the response being created (`index`, `buttonText`, `queryText`, `queryDescription`, `buttonContainer`, `isPrimary`, `primaryButtonPrefab`, `buttonPrefab`) and should return the created `Button`. `QueryUI` still names the button, sets up its `Navigation`, and adds its own click listener afterward.
+Subscribe to the static delegate `QueryUI.OnOverrideChoiceInstantiation` to take full control over how each response `Button` is instantiated — for example, to use a custom prefab per response or a pooling scheme. It receives a `ChoiceInstantiationData` struct describing the response being created (`index`, `buttonText`, `queryText`, `queryDescription`, `buttonContainer`, `isPrimary`, `primaryButtonPrefab`, `buttonPrefab`) and should return the created `Button`. `QueryUI` still names the button, sets up its `Navigation`, and adds its own click listener afterward. A click reports the response text the button was built for, whatever label you give it.
 
 Subscribe to the static delegate `QueryUI.OnQueryUILoaded` to be notified whenever a query UI has finished loading and been shown.

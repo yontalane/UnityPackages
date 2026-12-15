@@ -388,7 +388,8 @@ namespace Yontalane.QueryUGUI
                 return;
             }
 
-            OnClickResponse(response.GetComponentInChildren<TMP_Text>().text, int.Parse(response.name));
+            int index = int.Parse(response.name);
+            OnClickResponse(m_responsesText[index], index);
         }
 
         private static AudioSource ClickAudioSource
