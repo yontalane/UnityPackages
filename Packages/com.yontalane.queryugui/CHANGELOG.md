@@ -5,6 +5,7 @@
 ### Fixed
 
 * A clicked response reports its response text, not its button's label, so a string callback gets a real response even when `OnOverrideChoiceInstantiation` relabels the button; a button with no `TMP_Text` no longer throws on click
+* Answering a query within a quarter second no longer re-highlights its button afterward, which took the selection from whatever your callback selected; a new query opened that fast no longer gets the old query's highlight
 
 ## [1.0.7] - 2026.12.13
 

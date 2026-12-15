@@ -106,6 +106,8 @@ namespace Yontalane.QueryUGUI
         private readonly List<Button> m_responses = new();
         private string[] m_responsesText;
 
+        private Coroutine m_delayedHighlight = null;
+
         private bool m_isOn = false;
         #endregion
 
@@ -167,6 +169,8 @@ namespace Yontalane.QueryUGUI
 
         public void Initialize(string text, string description, string[] responses, int initialSelection, Action<QueryEventData> callback, Action<QueryEventData> selectCallback)
         {
+            StopDelayedHighlight();
+
             m_callback = callback;
             m_selectCallback = selectCallback;
             m_text.text = text;
@@ -267,7 +271,7 @@ namespace Yontalane.QueryUGUI
                     m_responses[initialSelection].GetComponent<Button>().Highlight();
                 }
                 
-                StartCoroutine(DelayedHighlight(this, initialSelection));
+                m_delayedHighlight = StartCoroutine(DelayedHighlight(this, initialSelection));
             }
 
             // Show the query UI using the appropriate method (Animator or SetActive).
@@ -303,6 +307,8 @@ namespace Yontalane.QueryUGUI
         /// </summary>
         public void Close()
         {
+            StopDelayedHighlight();
+
             if (m_showType == ShowType.Animator && m_animator != null)
             {
                 m_animator.SetBool(s_property, false);
@@ -313,6 +319,14 @@ namespace Yontalane.QueryUGUI
             }
 
             m_isOn = false;
+        }
+
+        private void StopDelayedHighlight()
+        {
+            if (m_delayedHighlight == null) return;
+
+            StopCoroutine(m_delayedHighlight);
+            m_delayedHighlight = null;
         }
 
         /// <summary>

@@ -107,8 +107,10 @@ script by GUID) before changing a public member.
   [Core's known issues](../../com.yontalane.core/Documentation~/architecture.md#known-issues)).
 - **It's applied twice:** immediately, and again from `DelayedHighlight`
   after `BUTTON_HIGHLIGHT_DELAY` (0.25 s), because an opening animation that
-  deactivates the buttons can drop the first highlight. The coroutine is
-  never stopped ([Known issues](#known-issues)).
+  deactivates the buttons can drop the first highlight. `Close` and the next
+  `Initialize` stop the pending coroutine, so a query answered within 0.25 s
+  doesn't take the selection back from its callback, and a new query isn't
+  highlighted with the old one's index.
 - **`StartCoroutine` runs before the window is shown.** With `Show Type`
   `SetActive`, the component must not sit on the `Root Object` it toggles:
   `Start` deactivates that object, and the next `Initialize` can't start the
@@ -165,13 +167,7 @@ script by GUID) before changing a public member.
 Found while writing this document and not yet fixed, all from reading the
 code. Remove an entry in the release that fixes it.
 
-- **The delayed highlight outlives its query.** `DelayedHighlight` isn't
-  stopped by `Close` or by the next `Initialize`. A query answered within
-  0.25 s (pressing Submit on the initial selection) gets its button
-  highlighted again after closing, taking the selection from whatever the
-  callback selected (`QueryDemo` selects its Go button); with a negative
-  initial selection, the selection is cleared instead. A new query opened
-  within 0.25 s has the old query's index highlighted.
+None at present.
 
 ## Verifying a change
 
