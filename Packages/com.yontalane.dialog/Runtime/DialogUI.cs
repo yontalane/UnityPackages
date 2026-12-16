@@ -931,7 +931,15 @@ namespace Yontalane.Dialog
             }
 
             // Stop all coroutines
+            bool autoContinue = m_autoContinueRoutine != null;
             StopAllCoroutines();
+
+            // Skipping the text doesn't cancel auto continue: it still waits for the line's audio
+            if (autoContinue)
+            {
+                m_autoContinueRoutine = null;
+                StartAutoContinue();
+            }
 
             // End the line
             EndLine();

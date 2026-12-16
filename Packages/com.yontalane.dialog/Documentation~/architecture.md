@@ -582,7 +582,7 @@ warns if they're the same), and pausing it twice keeps the buttons' original
 voice clip (`StartAutoContinue`): it waits until the text has finished, the
 clip has stopped and dialog is unpaused, whichever comes last, then
 continues (a line with responses still waits for a choice); a new line or `Close` stops it, so it can't continue a later
-line. A new line detaches the previous line's response buttons before
+line; a skip restarts a running one after `StopAllCoroutines`, so it still waits for the clip. A new line detaches the previous line's response buttons before
 destroying them (`Destroy` is deferred), so `EndLine`, with typing off,
 counts and highlights only the new line's buttons, and a button's sibling
 index is its response index. Skip does nothing once the line has ended
