@@ -42,7 +42,7 @@ namespace Yontalane.DialogUGUI
         internal static bool GetActive(this Button button, ButtonActiveMethod activeMethod)
         {
             // Return false if the button is null or inactive in the hierarchy.
-            if (button == null || button.gameObject.activeInHierarchy)
+            if (button == null || !button.gameObject.activeInHierarchy)
             {
                 return false;
             }

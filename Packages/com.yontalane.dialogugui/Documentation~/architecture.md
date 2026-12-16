@@ -60,7 +60,7 @@ with a `[Tooltip]`; static fields are `s_`-prefixed.
    `Dialog Visible`.
 3. With `Use Type Character Interval` on, the `WriteOut` coroutine types the
    text; otherwise `Initiate` calls `EndLine` at once. The skip button's
-   click (`SkipWriteOut`) stops every coroutine and calls `EndLine` early.
+   click (`SkipWriteOut`) stops the typing and calls `EndLine` early.
 4. `EndLine` writes the final text, raises `On Display Line`, and shows the
    responses (highlighting the first) or enables the continue button.
 5. A response button or the continue button calls `OnClickResponse`, which
@@ -105,9 +105,10 @@ through its own `Dialog UI` field.
 - **Response buttons** are destroyed and rebuilt every line, with the
   container hidden until `EndLine`. Each gets its label from the resolved,
   `%%`-formatted response text and explicit navigation chained to its
-  neighbors. `Destroy` is deferred to the end of the frame, so the old buttons
-  are still children while the rest of the frame runs
-  ([Known issues](#known-issues)).
+  neighbors. The old buttons are detached from the container before their
+  `Destroy`, which is deferred to the end of the frame: with typing off,
+  `EndLine` runs in the same frame and must count and highlight only this
+  line's buttons, and the response indices depend on it too.
 - **`%%` markup.** `FormatInlineText` turns alternate `%%` into `<` and `>`,
   so `%%b%%bold%%/b%%` becomes a TextMeshPro tag. It's applied to the speaker
   header and response labels, and to the text only in `EndLine`: while
@@ -145,16 +146,20 @@ through its own `Dialog UI` field.
   `Continue Button Active Method`) and highlighted.
 - **`EndLine` isn't idempotent, and runs again on every skip click.** The
   skip button's listener calls `SkipWriteOut` unconditionally, and nothing
-  disables the skip button after a line ends (except pausing), so a later
+  disables a separate skip button after a line ends (except pausing), so a later
   click re-runs `EndLine`: `On Display Line` fires again and response inline
   images are created again ([Known issues](#known-issues)).
-- **`SkipWriteOut` calls `StopAllCoroutines`**, which also stops a pending
-  `CheckForBlastComplete` and any layout or inline-image refresh still
-  waiting for the end of the frame.
+- **`SkipWriteOut` calls `StopAllCoroutines`**, which also stops any layout
+  or inline-image refresh still waiting for the end of the frame. It
+  restarts a running auto continue, so skipping the text still continues
+  once the line's audio ends ([Audio](#audio)).
 - **`SkipHandler` and `ContinueHandler`** are internal leftovers of the
   obsolete `DialogUI`'s input handling. `SkipHandler` has no caller;
   `ContinueHandler` is called only by `CheckForBlastComplete`. Both test the
-  continue button through `Extensions.GetActive`.
+  continue button through `Extensions.GetActive`, which reads `interactable`
+  or `activeSelf` per `Continue Button Active Method` (and is false for a
+  button inactive in the hierarchy). `ContinueHandler` also returns while the
+  line types, since a button shared with skip is shown then.
 
 ## Responses and continuing
 
@@ -173,8 +178,18 @@ through its own `Dialog UI` field.
   `Initiate` disables it. After the last line it stays enabled and selected
   inside the closed UI.
 - **`ButtonActiveMethod`** (internal) chooses how the continue button is
-  shown: `Interactable` (0) or `Active` (10). The skip button is never shown
-  or hidden.
+  shown: `Interactable` (0) or `Active` (10). A separate skip button is never
+  shown or hidden.
+- **One button may be both skip and continue** (`SkipAndContinueShared`:
+  the two fields hold the same `Button`). `Start` then gives it a single
+  listener, `OnClickSkipOrContinue`, which skips while `m_writingInProgress`
+  and continues after, unless the line has responses. `Initiate` shows it
+  (per `Continue Button Active Method`) and makes it interactable, instead of
+  hiding it. `EndLine` makes it non-interactable when it shows responses,
+  whatever the method: never deactivated, since a frame used as the button
+  may contain the text and the response buttons, and deactivating it would
+  hide them (`interactable` doesn't reach a `Selectable`'s children). Dialog's obsolete `DialogUI` doesn't support this;
+  its tooltips say the two must differ.
 
 ## Inline images
 
@@ -224,13 +239,19 @@ Inline images replace a marker string in the text (supplied by
   destroyed. `WriteOut` always touches the typing-loop source, so with typing
   on, a camera tagged MainCamera must exist even when no clips are set.
 - **Auto Continue** only starts `CheckForBlastComplete` when a line has a
-  sound or voice that loads; it was meant to continue once both the text and
-  the clip had finished. It never does ([Known issues](#known-issues)).
+  sound or voice that loads: one coroutine per line however many clips play
+  (`m_autoContinueRoutine`). It continues through `ContinueHandler` once
+  the text is done, the blast source has stopped and dialog isn't paused,
+  whichever comes last; a line with responses waits for one, since its
+  continue button is hidden. `Initiate` sets `m_writingInProgress` before
+  starting it and stops the previous line's; `Close` stops it too. A line
+  with no clip never auto-continues, though the tooltip says "after
+  finishing the current" line; the obsolete `DialogUI` behaves the same.
 
 ## Closing
 
-`Close` clears `Dialog Visible` and destroys the inline images. It doesn't
-stop coroutines or the typing loop, hide the buttons, or clear the callback,
+`Close` clears `Dialog Visible`, destroys the inline images and stops auto
+continue. It doesn't stop other coroutines or the typing loop, hide the buttons, or clear the callback,
 so a conversation killed mid-line finishes typing in the hidden UI and
 enables its continue button.
 
@@ -239,25 +260,6 @@ enables its continue button.
 Found while writing this document and not yet fixed, all from reading the
 code. Remove an entry in the release that fixes it.
 
-- **Auto Continue never continues.** `Initiate` starts
-  `CheckForBlastComplete` before it sets `m_writingInProgress`, so the
-  coroutine's `while (m_writingInProgress && …)` is false on entry and it
-  ends at once. If it did run, its loop also exits without continuing when the
-  text finishes before the clip, and the `ContinueHandler` it calls is
-  blocked by the next issue. Dialog's obsolete `DialogUI` has the same loop.
-- **`Extensions.GetActive` is inverted.** It returns `false` whenever the
-  button is active in the hierarchy, so `ContinueHandler` returns without
-  continuing while the continue button is visible, and `SkipHandler` treats a
-  visible continue button as hidden. Only `ContinueHandler` is reachable, and
-  only through the issue above. It came with `Continue Button Active Method`;
-  the obsolete `DialogUI` tests `activeInHierarchy` directly.
-- **With typing off, the previous line's buttons are still counted.**
-  `EndLine` runs inside `Initiate`, before the deferred `Destroy` removes the
-  last line's response buttons, so the container still has children. A line
-  without responses that follows one with responses shows the (emptying)
-  response container and never enables the continue button: the conversation
-  is stuck until the skip button is clicked. A line with responses highlights
-  a button about to be destroyed, so the selection is lost.
 - **Inline images in the line text appear only when typing is on and runs
   past its first frame.** With typing off, or a skip in the line's first
   frame, `EndLine` wraps the markers in transparent color but creates no
@@ -266,10 +268,6 @@ code. Remove an entry in the release that fixes it.
 - **A skip click after the line ends duplicates response images.** Each
   `EndLine` creates a new image per response marker without removing the
   previous ones, and raises `On Display Line` again.
-- **Skip and continue can't be the same button**, though the tooltip and
-  `index.md` say they may. The continue button is disabled (or deactivated)
-  while text types, so a shared button can't skip; once the line ends, a
-  click runs both listeners: `SkipWriteOut`, then the continue.
 - **Pausing twice locks the buttons.** A second `IsPaused = true` before
   unpausing saves the already-disabled `interactable` values, so unpausing
   leaves both buttons disabled.

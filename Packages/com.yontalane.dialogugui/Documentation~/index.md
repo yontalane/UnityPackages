@@ -21,7 +21,7 @@ This package's `DialogUI` (`Yontalane.DialogUGUI.DialogUI`) is the singleton `Mo
 * bool **Use Type Character Interval**: Whether to write text out character-by-character (typewriter effect) instead of showing it all at once.
 * float **Type Character Interval**: Seconds to wait between characters when writing out text.
 * float **Type Sound Delay**: How long to wait before another typing sound effect can play, as a fraction of the typing sound's length. `0` plays a sound as soon as a new character appears; `1` waits for the previous sound to finish; `0.5` allows a new sound once the previous is at least halfway done.
-* bool **Auto Continue**: Whether to advance to the next line automatically once it finishes writing/playing, instead of waiting for player input.
+* bool **Auto Continue**: Whether to advance to the next line automatically, instead of waiting for player input, once both the text has finished and the line's sound or voice clip has finished playing. Only a line with a sound or voice clip advances on its own; a line with responses waits for one. Skipping the text still advances when the clip ends.
 
 **Pausing**
 
@@ -35,7 +35,10 @@ This package's `DialogUI` (`Yontalane.DialogUGUI.DialogUI`) is the singleton `Mo
 * TMP_Text **Text Field**: The field for displaying dialog text.
 * TMP_Text **Speaker Field**: An optional field for the speaker's name. If left blank, the speaker's name is shown inline within Text Field instead.
 * Button **Skip Button**: Button for skipping the text-writing sequence. May be the same object as Continue Button.
-* Button **Continue Button**: Button for proceeding to the next line of dialog. May be the same object as Skip Button.
+* Button **Continue Button**: Button for proceeding to the next line of dialog. May be the same object as Skip Button: one button then skips while the text types and continues once the line has ended. After a line that ends with responses, it's made non-interactable (never hidden, whatever Continue Button Active Method says), so a frame that contains the responses can be the button.
+
+> **Tip:** give a large shared button, such as a frame, Navigation None, so the arrow keys never land on it.
+
 * ButtonActiveMethod **Continue Button Active Method**: Whether the Continue Button's shown/hidden state is controlled via its `interactable` property (`Interactable`) or by toggling its GameObject's active state (`Active`).
 * RectTransform **Response Container**: The object within which response button prefabs are instantiated.
 * RectTransform **Portrait Container**: The object that contains the portrait Image. Having a reference to both the container and the portrait helps with layout.

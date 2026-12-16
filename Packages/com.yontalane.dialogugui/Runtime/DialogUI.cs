@@ -71,6 +71,7 @@ namespace Yontalane.DialogUGUI
         private LineData m_line = null;
         private string m_text = null;
         private bool m_writingInProgress = false;
+        private Coroutine m_autoContinueRoutine = null;
         private Action<string> m_lineCompleteCallback = null;
         private bool m_canUseContinueHandler = true;
         private bool m_skipButtonInteractableBeforePause = true;
@@ -159,11 +160,11 @@ namespace Yontalane.DialogUGUI
         [SerializeField]
         private TMP_Text m_speakerField = null;
 
-        [Tooltip("Button for skipping text writing sequence. May be the same as the continue button.")]
+        [Tooltip("Button for skipping text writing sequence. May be the same as the continue button: one button then skips while the text types and continues after it ends.")]
         [SerializeField]
         private Button m_skipButton = null;
 
-        [Tooltip("Button for proceeding to the next line of dialog. May be the same as the skip button.")]
+        [Tooltip("Button for proceeding to the next line of dialog. May be the same as the skip button: one button then skips while the text types and continues after it ends.")]
         [SerializeField]
         private Button m_continueButton = null;
 
@@ -352,9 +353,17 @@ namespace Yontalane.DialogUGUI
         /// </summary>
         private void Start()
         {
-            // Add listeners to skip and continue buttons, and hide the continue button initially
-            m_skipButton.onClick.AddListener(delegate { SkipWriteOut(); });
-            m_continueButton.onClick.AddListener(delegate { OnClickResponse(null); });
+            // Add listeners to skip and continue buttons, and hide the continue button initially.
+            // One button used for both gets one listener that skips or continues by the line's state.
+            if (SkipAndContinueShared)
+            {
+                m_continueButton.onClick.AddListener(delegate { OnClickSkipOrContinue(); });
+            }
+            else
+            {
+                m_skipButton.onClick.AddListener(delegate { SkipWriteOut(); });
+                m_continueButton.onClick.AddListener(delegate { OnClickResponse(null); });
+            }
             m_continueButton.SetActive(false, m_continueButtonActiveMethod);
 
             // Hide the response container at start, if it exists
@@ -389,7 +398,19 @@ namespace Yontalane.DialogUGUI
         {
             s_inlineImageReplacementPostProcessingInfo.Clear();
 
-            m_continueButton.SetActive(false, m_continueButtonActiveMethod);
+            // Stop the previous line's auto continue, so it can't continue this line.
+            StopAutoContinue();
+
+            // Mark that the dialog is writing out text before anything (auto continue) checks it.
+            m_writingInProgress = true;
+
+            // Hide the continue button until the line ends. A button shared with skip is shown instead,
+            // since it skips while the text types, and made interactable again after a line with responses.
+            m_continueButton.SetActive(SkipAndContinueShared, m_continueButtonActiveMethod);
+            if (SkipAndContinueShared)
+            {
+                m_continueButton.interactable = true;
+            }
 
             m_canUseContinueHandler = true;
             string speaker = string.Empty;
@@ -507,7 +528,7 @@ namespace Yontalane.DialogUGUI
                     BlastAudioSource.PlayOneShot(blast);
                     if (m_autoContinue)
                     {
-                        StartCoroutine(CheckForBlastComplete());
+                        StartAutoContinue();
                     }
                 }
             }
@@ -527,7 +548,7 @@ namespace Yontalane.DialogUGUI
                     BlastAudioSource.PlayOneShot(blast);
                     if (m_autoContinue)
                     {
-                        StartCoroutine(CheckForBlastComplete());
+                        StartAutoContinue();
                     }
                 }
             }
@@ -535,10 +556,13 @@ namespace Yontalane.DialogUGUI
             // If the response container exists, clear its children and set up new response buttons for each response in the line
             if (m_responseContainer != null)
             {
-                // Destroy all existing child GameObjects in the response container
+                // Destroy all existing child GameObjects in the response container. Detach them first:
+                // Destroy is deferred, and EndLine and the response indices must see only this line's buttons.
                 for (int i = m_responseContainer.childCount - 1; i >= 0; i--)
                 {
-                    Destroy(m_responseContainer.GetChild(i).gameObject);
+                    Transform child = m_responseContainer.GetChild(i);
+                    child.SetParent(null, false);
+                    Destroy(child.gameObject);
                 }
 
                 // Hide the response container and clear the temporary response buttons list
@@ -600,9 +624,6 @@ namespace Yontalane.DialogUGUI
                 m_animator.SetBool(ANIMATION_PARAMETER, true);
             }
 
-            // Mark that the dialog is currently writing out text.
-            m_writingInProgress = true;
-
             // If typewriter effect is enabled, invoke the start typing event and begin the coroutine to write out text character by character.
             if (m_useTypeCharacterInterval)
             {
@@ -621,6 +642,8 @@ namespace Yontalane.DialogUGUI
         /// </summary>
         public void Close()
         {
+            StopAutoContinue();
+
             if (m_animator != null)
             {
                 m_animator.SetBool(ANIMATION_PARAMETER, false);
@@ -684,6 +707,12 @@ namespace Yontalane.DialogUGUI
 
             // If the continue button doesn't exist, do nothing
             if (m_continueButton == null)
+            {
+                return;
+            }
+
+            // If the line is still typing, do nothing (a continue button shared with skip is active while it types)
+            if (m_writingInProgress)
             {
                 return;
             }
@@ -924,12 +953,41 @@ namespace Yontalane.DialogUGUI
         }
 
         /// <summary>
+        /// Whether the skip and continue buttons are one button.
+        /// </summary>
+        private bool SkipAndContinueShared => m_skipButton == m_continueButton;
+
+        /// <summary>
+        /// Handles a click of a button that is both skip and continue: skips while the text types,
+        /// continues after the line ends, and does nothing when the line ended with responses.
+        /// </summary>
+        private void OnClickSkipOrContinue()
+        {
+            if (m_writingInProgress)
+            {
+                SkipWriteOut();
+            }
+            else if (m_responseContainer == null || m_responseContainer.childCount == 0)
+            {
+                OnClickResponse(null);
+            }
+        }
+
+        /// <summary>
         /// Skips the text writing sequence.
         /// </summary>
         private void SkipWriteOut()
         {
             // Stop all coroutines
+            bool autoContinue = m_autoContinueRoutine != null;
             StopAllCoroutines();
+
+            // Skipping the text doesn't cancel auto continue: it still waits for the line's audio
+            if (autoContinue)
+            {
+                m_autoContinueRoutine = null;
+                StartAutoContinue();
+            }
 
             // End the line
             EndLine();
@@ -993,6 +1051,13 @@ namespace Yontalane.DialogUGUI
                 {
                     TMP_Text text = child.GetComponentInChildren<TMP_Text>();
                     PrepareInlineImages(ref text, s_inlineImageReplacementPostProcessingInfo);
+                }
+
+                // A continue button shared with skip has nothing left to do: make it non-interactable.
+                // Never deactivate it here: it may contain the responses (a frame used as the button).
+                if (SkipAndContinueShared)
+                {
+                    m_continueButton.interactable = false;
                 }
 
                 // Highlight the first response button by default
@@ -1222,24 +1287,41 @@ namespace Yontalane.DialogUGUI
         }
 
         /// <summary>
-        /// Checks for the completion of the blast audio source.
+        /// Starts auto continue for this line, once, however many clips it plays.
         /// </summary>
-        /// <returns>An enumerator that checks for the completion of the blast audio source.</returns>
+        private void StartAutoContinue()
+        {
+            if (m_autoContinueRoutine == null)
+            {
+                m_autoContinueRoutine = StartCoroutine(CheckForBlastComplete());
+            }
+        }
+
+        /// <summary>
+        /// Stops a running auto continue.
+        /// </summary>
+        private void StopAutoContinue()
+        {
+            if (m_autoContinueRoutine != null)
+            {
+                StopCoroutine(m_autoContinueRoutine);
+                m_autoContinueRoutine = null;
+            }
+        }
+
+        /// <summary>
+        /// Continues the line once both the text and the blast audio have finished, whichever ends last.
+        /// </summary>
+        /// <returns>An enumerator that waits for the text and the blast audio source.</returns>
         private IEnumerator CheckForBlastComplete()
         {
-            // While the writing is not in progress and the blast audio source is playing, check for the completion of the blast audio source
-            while (m_writingInProgress && BlastAudioSource.isPlaying)
+            while (m_writingInProgress || BlastAudioSource.isPlaying || DialogProcessor.IsPaused)
             {
-                // Wait for the end of the frame
-                yield return new WaitForEndOfFrame();
-
-                // If the writing is not in progress and the blast audio source is not playing, continue the line
-                if (!m_writingInProgress && !BlastAudioSource.isPlaying)
-                {
-                    ContinueHandler();
-                    break;
-                }
+                yield return null;
             }
+
+            m_autoContinueRoutine = null;
+            ContinueHandler();
         }
         #endregion
     }
