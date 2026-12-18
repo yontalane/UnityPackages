@@ -75,6 +75,7 @@ namespace Yontalane.DialogUGUI
         private Coroutine m_autoContinueRoutine = null;
         private Action<string> m_lineCompleteCallback = null;
         private bool m_canUseContinueHandler = true;
+        private bool m_buttonsLockedByPause = false;
         private bool m_skipButtonInteractableBeforePause = true;
         private bool m_continueButtonInteractableBeforePause = true;
         #endregion
@@ -331,6 +332,13 @@ namespace Yontalane.DialogUGUI
                     return;
                 }
 
+                if (value == m_buttonsLockedByPause)
+                {
+                    return;
+                }
+
+                m_buttonsLockedByPause = value;
+
                 if (value)
                 {
                     m_skipButtonInteractableBeforePause = m_skipButton.interactable;
@@ -397,8 +405,6 @@ namespace Yontalane.DialogUGUI
         /// <param name="lineCompleteCallback">The callback to invoke when the line is complete.</param>
         public void Initiate(LineData line, Action<string> lineCompleteCallback, Func<string, string> replaceInlineText)
         {
-            s_inlineImageReplacementPostProcessingInfo.Clear();
-
             // Stop the previous line's auto continue, so it can't continue this line.
             StopAutoContinue();
 
@@ -981,6 +987,12 @@ namespace Yontalane.DialogUGUI
         /// </summary>
         private void SkipWriteOut()
         {
+            // A line that has ended has nothing left to skip; running EndLine again would duplicate its images
+            if (!m_writingInProgress)
+            {
+                return;
+            }
+
             // Stop all coroutines
             bool autoContinue = m_autoContinueRoutine != null;
             StopAllCoroutines();

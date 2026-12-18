@@ -8,6 +8,9 @@
 - With typing off, a line without responses that follows one with responses enables the continue button; before, the conversation was stuck until the skip button was clicked
 - Skip Button and Continue Button may be the same button, as documented: it skips while the text types and continues once the line ends, and is made non-interactable (never hidden) after a line that ends with responses
 - Inline images appear in the line text with typing off and when the line is skipped before typing starts, and in the Speaker Field; before, the marker text was hidden and no image was shown
+- Skipping after a line has ended does nothing; before, it ran the end of the line again, raising On Display Line a second time and adding a duplicate set of response images
+- Pausing twice before unpausing no longer leaves the skip and continue buttons non-interactable
+- Starting a line without clicking a response or continuing first no longer leaves the previous line's inline images on screen
 
 ## [1.0.17] - 2026.07.10
 

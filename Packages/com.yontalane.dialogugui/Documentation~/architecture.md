@@ -146,11 +146,11 @@ through its own `Dialog UI` field.
   shown and its first child highlighted; otherwise the continue button is
   enabled (by `interactable` or by `SetActive`, per
   `Continue Button Active Method`) and highlighted.
-- **`EndLine` isn't idempotent, and runs again on every skip click.** The
-  skip button's listener calls `SkipWriteOut` unconditionally, and nothing
-  disables a separate skip button after a line ends (except pausing), so a later
-  click re-runs `EndLine`: `On Display Line` fires again and response inline
-  images are created again ([Known issues](#known-issues)).
+- **`EndLine` isn't idempotent, so `SkipWriteOut` returns when the line has
+  ended** (`m_writingInProgress` is false). Nothing disables a separate skip
+  button after a line ends (except pausing), so a later click would
+  otherwise re-run `EndLine`: `On Display Line` would fire again and
+  response inline images be created again.
 - **`SkipWriteOut` calls `StopAllCoroutines`**, which also stops any layout
   or inline-image refresh still waiting for the end of the frame. It
   restarts a running auto continue, so skipping the text still continues
@@ -203,6 +203,9 @@ Inline images replace a marker string in the text (supplied by
 
 - **The marker stays in the text**, wrapped in a transparent color tag, so
   TextMeshPro reserves its space and the image covers it.
+- **`Initiate` destroys the previous line's images itself** (through
+  `DestroyInlineImages`, which also empties the list), so a line started
+  without a response click, continue or `Close` first leaves none behind.
 - **The images are separate GameObjects** parented to the text's root
   canvas, anchored by *viewport* position computed through `Camera.main`.
   That's why they work only on a Screen Space - Camera canvas rendered by the
@@ -237,8 +240,9 @@ Inline images replace a marker string in the text (supplied by
 - **`WriteOut` checks the flag once per character**, pausing and resuming the
   typing-loop clip. The blast clip (sound and voice) keeps playing.
 - **The button lock saves** both buttons' `interactable` when pausing and
-  restores it when unpausing. Setting `IsPaused = true` twice saves the
-  already-locked state ([Known issues](#known-issues)). It changes only
+  restores it when unpausing. `m_buttonsLockedByPause` makes it happen once
+  per pause, so setting `IsPaused = true` twice doesn't save the
+  already-locked state, and unpausing twice restores nothing. It changes only
   `interactable`, so with the `Active` method a continue button hidden by
   `SetActive` stays hidden.
 
@@ -270,19 +274,13 @@ enables its continue button.
 Found while writing this document and not yet fixed, all from reading the
 code. Remove an entry in the release that fixes it.
 
-- **`Initiate` orphans the previous line's inline images** when no response
-  click, continue or `Close` destroyed them first: it clears the list before
-  `DestroyInlineImages` ([Inline images](#inline-images)).
 - **Inline images vanish while a query shows.** A query line doesn't call
   `Initiate`, so the previous line's text stays up, but the click that got
   there (`OnClickResponse`) destroyed its images (cause read, not yet
   confirmed).
-- **A skip click after the line ends duplicates response images.** Each
-  `EndLine` creates a new image per response marker without removing the
-  previous ones, and raises `On Display Line` again.
-- **Pausing twice locks the buttons.** A second `IsPaused = true` before
-  unpausing saves the already-disabled `interactable` values, so unpausing
-  leaves both buttons disabled.
+- **Pausing leaves the response buttons live.** The button lock covers only
+  skip and continue, so with responses showing a paused dialog can still
+  navigate to and choose one.
 
 ## Verifying a change
 
