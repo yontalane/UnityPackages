@@ -139,7 +139,9 @@ through its own `Dialog UI` field.
 `EndLine`, `SkipWriteOut`
 
 - **`EndLine` rewrites the text** from `m_speaker` and `m_text` with `%%`
-  formatting, shows every character and raises `On Display Line`.
+  formatting, makes the inline images `WriteOut` hasn't
+  ([Inline images](#inline-images)), shows every character and raises
+  `On Display Line`.
 - **Responses or continue.** If the response container has children, it's
   shown and its first child highlighted; otherwise the continue button is
   enabled (by `interactable` or by `SetActive`, per
@@ -206,10 +208,18 @@ Inline images replace a marker string in the text (supplied by
   That's why they work only on a Screen Space - Camera canvas rendered by the
   main camera, which `PrepareInlineImages` warns about. They don't follow the
   text if it moves without a refresh.
-- **Images are created only where a list is passed in:** the typed text
-  (once, in `WriteOut`) and each response label (in `EndLine`). The speaker
-  field and the text shown by `EndLine` get only the transparent wrapping
-  ([Known issues](#known-issues)).
+- **Images are created only where a list is passed in.** `WriteOut` makes
+  the line text's images after its first frame and sets the per-line
+  `m_textImagesCreated` (cleared in `Initiate`). `EndLine` makes them when
+  that's still false (typing off, or a skip before the first frame), and
+  always makes the speaker field's and each response label's. So a separate
+  speaker field's images appear when the line ends, not as it types:
+  making them in `WriteOut` would need `RefreshInlineImages` to tell the
+  speaker's indexes from the text's, since it reveals by the text's.
+- **`WriteOut` types `m_text` without `FormatInlineText`**, while `EndLine`
+  formats it; with `%%` markup and inline images in one line, the images
+  `WriteOut` placed may sit by a different parsed text than the one shown
+  after the line ends.
 - **Positions come from parsed-text indexes**, so the image list depends on
   the text not changing between `PrepareInlineImages` and
   `RefreshInlineImages`.
@@ -260,11 +270,13 @@ enables its continue button.
 Found while writing this document and not yet fixed, all from reading the
 code. Remove an entry in the release that fixes it.
 
-- **Inline images in the line text appear only when typing is on and runs
-  past its first frame.** With typing off, or a skip in the line's first
-  frame, `EndLine` wraps the markers in transparent color but creates no
-  images, so the marker is invisible and nothing covers it. Inline images in
-  the speaker field never appear.
+- **`Initiate` orphans the previous line's inline images** when no response
+  click, continue or `Close` destroyed them first: it clears the list before
+  `DestroyInlineImages` ([Inline images](#inline-images)).
+- **Inline images vanish while a query shows.** A query line doesn't call
+  `Initiate`, so the previous line's text stays up, but the click that got
+  there (`OnClickResponse`) destroyed its images (cause read, not yet
+  confirmed).
 - **A skip click after the line ends duplicates response images.** Each
   `EndLine` creates a new image per response marker without removing the
   previous ones, and raises `On Display Line` again.

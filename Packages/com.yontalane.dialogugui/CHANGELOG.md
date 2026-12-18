@@ -7,6 +7,7 @@
 - Auto Continue advances a line with a sound or voice clip once both the text and the line's sound or voice clip have finished, and still does after a skip; before, it never advanced
 - With typing off, a line without responses that follows one with responses enables the continue button; before, the conversation was stuck until the skip button was clicked
 - Skip Button and Continue Button may be the same button, as documented: it skips while the text types and continues once the line ends, and is made non-interactable (never hidden) after a line that ends with responses
+- Inline images appear in the line text with typing off and when the line is skipped before typing starts, and in the Speaker Field; before, the marker text was hidden and no image was shown
 
 ## [1.0.17] - 2026.07.10
 
